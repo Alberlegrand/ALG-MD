@@ -3,7 +3,7 @@
     "jid": "241248464052424@lid",
     "name": "Mr Alberno",
     "isGroup": false,
-    "lastActive": 1795929379423,
+    "lastActive": 1795932520313,
     "messages": [
       {
         "sender": "241248464052424@lid",
@@ -100,6 +100,78 @@
         "fromMe": true,
         "time": "29/11 00:16",
         "timestamp": 1795929379423
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "💡 *Utilisation de la commande :*\n`.deepseek <votre question ou prompt>`\n\n*Exemple :* `.deepseek Explique-moi le fonctionnement des API en JavaScript`",
+        "fromMe": true,
+        "time": "29/11 01:07",
+        "timestamp": 1795932427351
+      },
+      {
+        "sender": "241248464052424@lid",
+        "name": "Mr Alberno",
+        "text": ". deepseek Bonjour",
+        "fromMe": false,
+        "time": "29/11 01:07",
+        "timestamp": 1795932439942
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "🧠",
+        "fromMe": true,
+        "time": "29/11 01:07",
+        "timestamp": 1795932440619
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "🤖 *ALG Assistant* (deepseek/deepseek-chat)\n\nBonjour ! 👋 Je suis ravie de discuter avec vous. Comment puis-je vous aider aujourd'hui ?  \n\nQue ce soit pour répondre à vos questions, vous accompagner ou simplement échanger, je suis là pour vous. 😊  \n\nN'hésitez pas à me dire ce dont vous avez besoin !",
+        "fromMe": true,
+        "time": "29/11 01:07",
+        "timestamp": 1795932442950
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "✅",
+        "fromMe": true,
+        "time": "29/11 01:07",
+        "timestamp": 1795932443804
+      },
+      {
+        "sender": "241248464052424@lid",
+        "name": "Mr Alberno",
+        "text": ".statusauto add 1:10 text Hello",
+        "fromMe": false,
+        "time": "29/11 01:08",
+        "timestamp": 1795932519728
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ Cette commande est réservée au propriétaire du bot.",
+        "fromMe": true,
+        "time": "29/11 01:08",
+        "timestamp": 1795932520313
+      }
+    ]
+  },
+  "204355282157687@lid": {
+    "jid": "204355282157687@lid",
+    "name": "Berny",
+    "isGroup": false,
+    "lastActive": 1795932555475,
+    "messages": [
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto add 1:10 text Hello",
+        "fromMe": true,
+        "time": "29/11 01:09",
+        "timestamp": 1795932555475
       }
     ]
   }
