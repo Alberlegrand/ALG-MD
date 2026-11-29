@@ -1,0 +1,106 @@
+{
+  "241248464052424@lid": {
+    "jid": "241248464052424@lid",
+    "name": "Mr Alberno",
+    "isGroup": false,
+    "lastActive": 1795929379423,
+    "messages": [
+      {
+        "sender": "241248464052424@lid",
+        "name": "Mr Alberno",
+        "text": "Aide",
+        "fromMe": false,
+        "time": "29/11 00:14",
+        "timestamp": 1795929292870
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "💭",
+        "fromMe": true,
+        "time": "29/11 00:14",
+        "timestamp": 1795929295422
+      },
+      {
+        "sender": "241248464052424@lid",
+        "name": "Mr Alberno",
+        "text": "Aide",
+        "fromMe": false,
+        "time": "29/11 00:15",
+        "timestamp": 1795929311089
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "💭",
+        "fromMe": true,
+        "time": "29/11 00:15",
+        "timestamp": 1795929312029
+      },
+      {
+        "sender": "241248464052424@lid",
+        "name": "Mr Alberno",
+        "text": "action_help_menu",
+        "fromMe": false,
+        "time": "29/11 00:15",
+        "timestamp": 1795929324354
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "📚 *Aide ALG-MD*\n\nVous pouvez écrire une demande directement à l'assistant, ou utiliser une commande :\n• .menu — ouvrir les catégories\n• .play <titre> — rechercher une musique\n• .video <lien ou recherche> — télécharger une vidéo\n• .tiktok <lien> — télécharger une vidéo TikTok\n• .sticker — créer un sticker à partir d’un média\n• .ping — tester le bot\n\nDans un groupe, mentionnez le bot pour lui parler. Les commandes de gestion sont réservées aux administrateurs.",
+        "fromMe": true,
+        "time": "29/11 00:15",
+        "timestamp": 1795929326195
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "✅",
+        "fromMe": true,
+        "time": "29/11 00:15",
+        "timestamp": 1795929351622
+      },
+      {
+        "sender": "241248464052424@lid",
+        "name": "Mr Alberno",
+        "text": "Ok",
+        "fromMe": false,
+        "time": "29/11 00:15",
+        "timestamp": 1795929354553
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "💭",
+        "fromMe": true,
+        "time": "29/11 00:15",
+        "timestamp": 1795929355858
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "✅",
+        "fromMe": true,
+        "time": "29/11 00:16",
+        "timestamp": 1795929366474
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "✅",
+        "fromMe": true,
+        "time": "29/11 00:16",
+        "timestamp": 1795929368347
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "🤖 *ALG-MD*\n\nQue souhaitez-vous faire ?\nChoisissez un raccourci ou une catégorie ci-dessous.\nVous pouvez aussi écrire directement votre demande à l'assistant.",
+        "fromMe": true,
+        "time": "29/11 00:16",
+        "timestamp": 1795929379423
+      }
+    ]
+  }
+}

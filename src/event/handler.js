@@ -8,6 +8,8 @@ import { fileURLToPath } from 'url';
 import { handleAssistantMessage } from '../assistant/aiAssistant.js';
 import reminderManager from '../assistant/reminders.js';
 import groupBuffer from '../assistant/groupBuffer.js';
+import conversationObserver from '../assistant/conversationObserver.js';
+import learner from '../assistant/learner.js';
 import { sendMainMenu } from '../assistant/interactive.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -75,10 +77,47 @@ const Handler = async (chatUpdate, sock, logger) => {
         const ownerNumber = (config.OWNER_NUMBER || "").replace(/[^0-9]/g, '') + '@s.whatsapp.net';
         const isCreator = m.sender === ownerNumber || m.sender === botNumber || m.isSelf || Boolean(m.key && m.key.fromMe);
 
-        // Filtrage mode privé/public
+        const senderName = m.pushName || (m.key?.fromMe ? "Berny (Moi)" : (m.sender ? m.sender.split('@')[0] : "Contact"));
+
+        // 1. APPROCHE A : OBSERVATEUR UNIVERSEL DE TOUTES LES DISCUSSIONS (DMs et Groupes)
+        if (config.AI_COPILOT_ENABLED !== false && m.body) {
+            conversationObserver.recordMessage({
+                chatJid: m.from,
+                senderJid: m.sender || m.from,
+                senderName,
+                text: m.body,
+                fromMe: Boolean(m.key?.fromMe),
+                isGroup: Boolean(m.isGroup)
+            });
+        }
+
+        // 2. APPROCHE B : AUTO-APPRENTISSAGE PASSIF GLOBAL
+        if (config.AI_PASSIVE_LEARNING !== false && m.body && m.body.length >= 15) {
+            const apiKey = config.GEMINI_KEY || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
+            if (apiKey) {
+                learner.learnFromPassiveMessage(
+                    m.sender || m.from,
+                    senderName,
+                    m.body,
+                    isCreator,
+                    apiKey
+                ).catch(() => {});
+            }
+        }
+
+        // Filtrage mode privé/public pour l'exécution des commandes
         if (!sock.public && !isCreator) {
             return;
         }
+
+        const participants = m.isGroup ? await sock.groupMetadata(m.from).then(metadata => metadata.participants).catch(err => {
+            console.error(`Erreur de lecture des membres du groupe ${m.from}:`, err.message || err);
+            return [];
+        }) : [];
+        const groupAdmins = m.isGroup ? getGroupAdmins(participants) : [];
+        const isBotAdmins = m.isGroup ? groupAdmins.some(jid => sock.decodeJid(jid) === botNumber) : false;
+        const isAdmins = m.isGroup ? groupAdmins.some(jid => sock.decodeJid(jid) === sock.decodeJid(m.sender)) : false;
+        m.isGroupAdmin = isAdmins;
 
         const cleanBody = (m.body || "").trim().toLowerCase();
         const prefix = config.PREFIX || '.';
@@ -90,15 +129,13 @@ const Handler = async (chatUpdate, sock, logger) => {
         const command = cleanBody.split(/\s+/, 1)[0];
         if (menuCommands.has(command)) {
             console.log(`📋 [Menu demandé] par ${m.sender || m.from} (envoi vers ${m.from})`);
-            await sendMainMenu(sock, m.from, m);
+            await sendMainMenu(sock, m.from, m, {
+                isGroup: m.isGroup,
+                isGroupAdmin: isAdmins,
+                isCreator
+            });
             return;
         }
-
-        const participants = m.isGroup ? await sock.groupMetadata(m.from).then(metadata => metadata.participants).catch(() => []) : [];
-        const groupAdmins = m.isGroup ? getGroupAdmins(participants) : [];
-        const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-        const isBotAdmins = m.isGroup ? groupAdmins.includes(botId) : false;
-        const isAdmins = m.isGroup ? groupAdmins.includes(m.sender) : false;
 
         const PREFIX = /^[\\/!#.]/;
         const isCOMMAND = (body) => PREFIX.test(body);
@@ -107,10 +144,19 @@ const Handler = async (chatUpdate, sock, logger) => {
         // Gestion de l'anti-lien dans les groupes
         await handleAntilink(m, sock, logger, isBotAdmins, isAdmins, isCreator);
 
-        // Mémorisation du message pour le résumé intelligent de groupe
-        if (m.isGroup && m.body) {
-            const senderName = m.pushName || m.sender.split('@')[0];
-            groupBuffer.record(m.from, senderName, m.body);
+        if (m.body === 'action_help_menu') {
+            await m.reply(`📚 *Aide ${config.botname || "ALG-MD"}*
+
+Vous pouvez écrire une demande directement à l'assistant, ou utiliser une commande :
+• ${prefix}menu — ouvrir les catégories
+• ${prefix}play <titre> — rechercher une musique
+• ${prefix}video <lien ou recherche> — télécharger une vidéo
+• ${prefix}tiktok <lien> — télécharger une vidéo TikTok
+• ${prefix}sticker — créer un sticker à partir d’un média
+• ${prefix}ping — tester le bot
+
+Dans un groupe, mentionnez le bot pour lui parler. Les commandes de gestion sont réservées aux administrateurs.`);
+            return;
         }
 
         // 2. Traitement des sélections de la liste interactive
@@ -145,13 +191,24 @@ const Handler = async (chatUpdate, sock, logger) => {
             return;
         }
 
-        // 2. CAS D'UN MESSAGE SANS PRÉFIXE : ROUTAGE VERS L'ASSISTANT IA INTELLIGENT
+        // 4. ROUTAGE VERS L'ASSISTANT IA INTELLIGENT (Approche C: Copilote Personnel + Auto-Répondeur Universel)
         if (config.AI_ASSISTANT_ENABLED !== false && !m.key.fromMe) {
             let shouldTriggerAssistant = false;
 
             if (!m.isGroup) {
-                // En discussion privée avec le bot : n'importe quel message déclenche l'assistant
-                shouldTriggerAssistant = true;
+                // En discussion privée :
+                if (isCreator) {
+                    // Berny écrit au bot : déclenchement immédiat (Copilote Personnel)
+                    shouldTriggerAssistant = true;
+                } else if (config.AI_AUTO_REPLY_DM !== false) {
+                    // Un contact externe écrit : Auto-Répondeur IA Universel
+                    const senderNumber = (m.sender || m.from).split('@')[0];
+                    const blacklist = (config.AI_AUTO_REPLY_BLACKLIST || "").split(',').map(s => s.trim()).filter(Boolean);
+                    const isBlacklisted = blacklist.some(b => senderNumber.includes(b));
+                    if (!isBlacklisted) {
+                        shouldTriggerAssistant = true;
+                    }
+                }
             } else {
                 // Dans un groupe : déclenché si le bot est mentionné ou si on répond à l'un de ses messages
                 const botJidRaw = sock.user.id.split(':')[0];

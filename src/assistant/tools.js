@@ -6,6 +6,7 @@ import config from '../../config.cjs';
 import { sendVoiceNote } from './tts.js';
 import learner from './learner.js';
 import groupBuffer from './groupBuffer.js';
+import conversationObserver from './conversationObserver.js';
 
 // Définitions des outils (Function Declarations) compatibles avec le SDK Gemini
 export const geminiToolDeclarations = [
@@ -124,6 +125,24 @@ export const geminiToolDeclarations = [
         }
     },
     {
+        name: "teach_assistant",
+        description: "Enregistre explicitement une règle, préférence, fait personnel/professionnel ou consigne sur l'utilisateur ou la plateforme lorsque l'utilisateur donne un ordre d'apprentissage (ex: 'Retiens que...', 'Apprends que...', 'Je préfère que tu...', 'Mon projet est...', 'Mon rôle/métier est...').",
+        parameters: {
+            type: "OBJECT",
+            properties: {
+                category: {
+                    type: "STRING",
+                    description: "La catégorie de l'information: 'role' (métier/titre), 'preference' (goût/style/langue), 'project' (projet/objectif), 'rule' (règle stricte), ou 'fact' (fait divers)."
+                },
+                detail: {
+                    type: "STRING",
+                    description: "Le contenu exact et précis de l'information à retenir de façon permanente."
+                }
+            },
+            required: ["category", "detail"]
+        }
+    },
+    {
         name: "reset_learned_profile",
         description: "Efface complètement les faits et le profil que l'IA a appris sur l'utilisateur quand il demande 'Oublie ce que tu sais sur moi' ou 'Réinitialise mon profil'.",
         parameters: {
@@ -139,6 +158,52 @@ export const geminiToolDeclarations = [
             type: "OBJECT",
             properties: {},
             required: []
+        }
+    },
+    {
+        name: "get_chat_summary",
+        description: "Récupère et analyse les messages échangés dans n'importe quelle discussion (avec un contact particulier ou dans un groupe). À utiliser quand l'utilisateur demande 'Que m'a dit X ?', 'Résume ma conversation avec Y', 'Qu'est-ce qu'on s'est dit récemment ?'.",
+        parameters: {
+            type: "OBJECT",
+            properties: {
+                target: {
+                    type: "STRING",
+                    description: "Le nom du contact, le nom du groupe, ou le numéro de téléphone."
+                },
+                limit: {
+                    type: "NUMBER",
+                    description: "Nombre de messages récents à analyser (défaut: 40)."
+                }
+            },
+            required: ["target"]
+        }
+    },
+    {
+        name: "get_daily_discussions_overview",
+        description: "Récupère les échanges de toutes les discussions de la journée ou des dernières 24h pour générer un bilan complet (qui a parlé, sujets clés, décisions, rendez-vous, messages importants). À utiliser pour 'Fais-moi un récapitulatif de ma journée', 'De quoi a-t-on parlé aujourd'hui ?'.",
+        parameters: {
+            type: "OBJECT",
+            properties: {
+                hours: {
+                    type: "NUMBER",
+                    description: "Nombre d'heures en arrière (défaut: 24)."
+                }
+            },
+            required: []
+        }
+    },
+    {
+        name: "search_in_discussions",
+        description: "Recherche un mot-clé, nom de projet, date ou mention spécifique à travers TOUTES les discussions WhatsApp observées.",
+        parameters: {
+            type: "OBJECT",
+            properties: {
+                keyword: {
+                    type: "STRING",
+                    description: "Le mot-clé ou le sujet recherché."
+                }
+            },
+            required: ["keyword"]
         }
     },
     {
@@ -337,6 +402,18 @@ export async function executeTool(name, args, context) {
             };
         }
 
+        case "teach_assistant": {
+            const { category, detail } = args;
+            if (!detail) return { success: false, message: "Détail vide." };
+            learner.teachExplicit(m.from, { category: category || 'fact', detail });
+            return {
+                success: true,
+                category: category || 'fact',
+                detail,
+                message: `Bien compris ! J'ai enregistré cette information (${category || 'fact'}): "${detail}". Je m'en souviendrai pour toutes nos prochaines interactions.`
+            };
+        }
+
         case "reset_learned_profile": {
             learner.resetProfile(m.from);
             return { success: true, message: "J'ai effacé toutes les informations apprises sur toi." };
@@ -352,6 +429,53 @@ export async function executeTool(name, args, context) {
                 success: true,
                 raw_messages: recentText,
                 instruction: "Voici les derniers messages textuels du groupe. Rédige un résumé clair et structuré (Sujet principal, points clés débattus, décisions/conclusions)."
+            };
+        }
+
+        case "get_chat_summary": {
+            const { target, limit = 40 } = args;
+            if (!target) return { success: false, message: "Précisez le contact ou groupe ciblé." };
+            const formatted = conversationObserver.getFormattedChat(target, Number(limit) || 40);
+            if (!formatted) {
+                return {
+                    success: false,
+                    message: `Aucun message récent trouvé pour "${target}". Assurez-vous que le nom ou le numéro correspond à une conversation active dans les discussions observées.`
+                };
+            }
+            return {
+                success: true,
+                target,
+                raw_chat: formatted,
+                instruction: "Voici les messages textuels de cette discussion. Rédige une synthèse claire : sujets abordés, questions en suspens, points clés."
+            };
+        }
+
+        case "get_daily_discussions_overview": {
+            const { hours = 24 } = args;
+            const overview = conversationObserver.getGlobalRecentMessages(Number(hours) || 24);
+            if (!overview || overview.length === 0) {
+                return {
+                    success: false,
+                    message: `Aucun message enregistré au cours des dernières ${hours} heures dans les discussions observées.`
+                };
+            }
+            return {
+                success: true,
+                discussions_count: overview.length,
+                discussions: overview,
+                instruction: "Voici les discussions des dernières 24 heures. Rédige un bilan exécutif structuré : 1. Contacts/Groupes actifs, 2. Sujets principaux débattus, 3. Tâches, promesses ou rendez-vous détectés."
+            };
+        }
+
+        case "search_in_discussions": {
+            const { keyword } = args;
+            if (!keyword) return { success: false, message: "Mot-clé vide." };
+            const results = conversationObserver.searchAcrossAllChats(keyword, 25);
+            return {
+                success: true,
+                keyword,
+                results_count: results.length,
+                results: results.length > 0 ? results : "Aucun message trouvé mentionnant ce mot-clé."
             };
         }
 

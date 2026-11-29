@@ -1,165 +1,87 @@
-import { promises as fs } from 'fs';
-import path from 'path';
-import fetch from 'node-fetch';
-import pkg from '@whiskeysockets/baileys';
-const { generateWAMessageFromContent, proto } = pkg;
 import config from '../../config.cjs';
+import openrouter from '../assistant/openrouter.js';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const __filename = new URL(import.meta.url).pathname;
-const __dirname = path.dirname(__filename);
-const chatHistoryFile = path.resolve(__dirname, '../mistral_history.json');
-
-const mistralSystemPrompt = "you are a good assistant.";
-
-async function readChatHistoryFromFile() {
-    try {
-        const data = await fs.readFile(chatHistoryFile, "utf-8");
-        return JSON.parse(data);
-    } catch (err) {
-        return {};
-    }
-}
-
-async function writeChatHistoryToFile(chatHistory) {
-    try {
-        await fs.writeFile(chatHistoryFile, JSON.stringify(chatHistory, null, 2));
-    } catch (err) {
-        console.error('Error writing chat history to file:', err);
-    }
-}
-
-async function updateChatHistory(chatHistory, sender, message) {
-    if (!chatHistory[sender]) {
-        chatHistory[sender] = [];
-    }
-    chatHistory[sender].push(message);
-    if (chatHistory[sender].length > 20) {
-        chatHistory[sender].shift();
-    }
-    await writeChatHistoryToFile(chatHistory);
-}
-
-async function deleteChatHistory(chatHistory, userId) {
-    delete chatHistory[userId];
-    await writeChatHistoryToFile(chatHistory);
-}
-
-const mistral = async (m, Matrix) => {
-    const chatHistory = await readChatHistoryFromFile();
-    const text = m.body.toLowerCase();
-
-    if (text === "/forget") {
-        await deleteChatHistory(chatHistory, m.sender);
-        await Matrix.sendMessage(m.from, { text: 'Conversation deleted successfully' }, { quoted: m });
-        return;
-    }
-
-    const prefix = config.PREFIX;
-
-    // Utiliser une expression régulière pour capturer la commande après le préfixe
-    const commandRegex = new RegExp(`^${prefix}\\s*(\\S+)`, 'i'); // Capture le premier mot après le préfixe
+const gpt = async (m, Matrix) => {
+    const prefix = config.PREFIX || '.';
+    const commandRegex = new RegExp(`^${prefix}\\s*(\\S+)`, 'i');
     const match = m.body.match(commandRegex);
 
-    // Vérifiez si une correspondance a été trouvée
     const cmd = match ? match[1].toLowerCase() : '';
     const prompt = match ? m.body.slice(match[0].length).trim() : '';
 
-    const validCommands = ['ai', 'gpt', 'alg', 'hitdev', 'dave', 'berny'];
+    const validCommands = ['ai', 'gpt', 'chatgpt', 'deepseek', 'claude', 'openrouter', 'alg'];
 
-    if (validCommands.includes(cmd)) {
-        if (!prompt) {
-            await Matrix.sendMessage(m.from, { text: 'Please give me a prompt' }, { quoted: m });
-            return;
-        }
+    if (!validCommands.includes(cmd)) return;
 
-        try {
-            const senderChatHistory = chatHistory[m.sender] || [];
-            const messages = [
-                { role: "system", content: mistralSystemPrompt },
-                ...senderChatHistory,
-                { role: "user", content: prompt }
-            ];
+    if (!prompt) {
+        await Matrix.sendMessage(m.from, {
+            text: `💡 *Utilisation de la commande :*\n\`${prefix}${cmd} <votre question ou prompt>\`\n\n*Exemple :* \`${prefix}${cmd} Explique-moi le fonctionnement des API en JavaScript\``
+        }, { quoted: m });
+        return;
+    }
 
-            await m.React("🧠");
+    try {
+        await m.React("🧠");
 
-            const response = await fetch('https://matrixcoder.tech/api/ai', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    type: "text-generation",
-                    model: "hf/meta-llama/meta-llama-3-8b-instruct",
-                    messages: messages
-                })
-            });
+        let responseText = "";
+        let usedModel = "";
 
-            if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
-            }
+        // 1. Si OpenRouter est configuré
+        if (openrouter.isConfigured()) {
+            let modelToUse = null;
+            if (cmd === 'deepseek') modelToUse = 'deepseek/deepseek-chat';
+            else if (cmd === 'claude') modelToUse = 'anthropic/claude-3.5-sonnet';
+            else if (cmd === 'gpt' || cmd === 'chatgpt') modelToUse = 'openai/gpt-4o';
 
-            const responseData = await response.json();
-
-            await updateChatHistory(chatHistory, m.sender, { role: "user", content: prompt });
-            await updateChatHistory(chatHistory, m.sender, { role: "assistant", content: responseData.result.response });
-
-            const answer = responseData.result.response;
-
-            const codeMatch = answer.match(/```([\s\S]*?)```/);
-
-            if (codeMatch) {
-                const code = codeMatch[1];
-
-                let msg = generateWAMessageFromContent(m.from, {
-                    viewOnceMessage: {
-                        message: {
-                            messageContextInfo: {
-                                deviceListMetadata: {},
-                                deviceListMetadataVersion: 2
-                            },
-                            interactiveMessage: proto.Message.InteractiveMessage.create({
-                                body: proto.Message.InteractiveMessage.Body.create({
-                                    text: answer
-                                }),
-                                footer: proto.Message.InteractiveMessage.Footer.create({
-                                    text: "> ©𝐏𝐎𝐖𝐄𝐑𝐄𝐃 𝐁𝐘 ALG MD"
-                                }),
-                                header: proto.Message.InteractiveMessage.Header.create({
-                                    title: "",
-                                    subtitle: "",
-                                    hasMediaAttachment: false
-                                }),
-                                nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-                                    buttons: [
-                                        {
-                                            name: "cta_copy",
-                                            buttonParamsJson: JSON.stringify({
-                                                display_text: "Copy Your Code",
-                                                id: "copy_code",
-                                                copy_code: code
-                                            })
-                                        }
-                                    ]
-                                })
-                            })
-                        }
-                    }
-                }, {});
-
-                await Matrix.relayMessage(msg.key.remoteJid, msg.message, {
-                    messageId: msg.key.id
+            try {
+                const res = await openrouter.chat({
+                    messages: [{ role: 'user', content: prompt }],
+                    systemPrompt: "Tu es une IA conversationnelle experte et bienveillante intégrée au bot WhatsApp ALG-MD.",
+                    model: modelToUse
                 });
-            } else {
-                await Matrix.sendMessage(m.from, { text: answer }, { quoted: m });
+                responseText = res.content;
+                usedModel = res.model;
+            } catch (openRouterErr) {
+                console.warn("Échec OpenRouter, tentative fallback Gemini:", openRouterErr.message);
+            }
+        }
+
+        // 2. Fallback automatique sur Google Gemini si OpenRouter n'est pas configuré ou en cas d'erreur
+        if (!responseText) {
+            const geminiKey = config.GEMINI_KEY || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
+            if (!geminiKey && !openrouter.isConfigured()) {
+                await Matrix.sendMessage(m.from, {
+                    text: `⚠️ *Aucune clé IA configurée dans .env !*\n\nPour utiliser cette commande, ajoutez dans votre fichier *.env* :\n` +
+                          `• Soit votre clé OpenRouter : \`OPENROUTER_KEY=sk-or-...\` (accès à DeepSeek, Claude, GPT-4o)\n` +
+                          `• Soit votre clé Gemini gratuite : \`GEMINI_KEY=AIza...\``
+                }, { quoted: m });
+                return;
             }
 
-            await m.React("✅");
-        } catch (err) {
-            await Matrix.sendMessage(m.from, { text: "Something went wrong" }, { quoted: m });
-            console.error('Error: ', err);
-            await m.React("❌");
+            if (geminiKey) {
+                const genAI = new GoogleGenerativeAI(geminiKey);
+                const model = genAI.getGenerativeModel({ model: config.AI_MODEL || "gemini-3.5-flash" });
+                const res = await model.generateContent(prompt);
+                responseText = res.response.text();
+                usedModel = config.AI_MODEL || "gemini-3.5-flash";
+            }
         }
+
+        if (responseText) {
+            const formattedReply = `🤖 *${config.AI_ASSISTANT_NAME || "ALG-MD AI"}* (${usedModel})\n\n${responseText.trim()}`;
+            await Matrix.sendMessage(m.from, { text: formattedReply }, { quoted: m });
+            await m.React("✅");
+        } else {
+            await m.React("❌");
+            await Matrix.sendMessage(m.from, { text: "⚠️ Impossible de générer une réponse pour le moment." }, { quoted: m });
+        }
+
+    } catch (err) {
+        console.error("Erreur commande gpt/ai:", err);
+        await m.React("❌");
+        await Matrix.sendMessage(m.from, { text: `⚠️ Erreur : ${err.message || err}` }, { quoted: m });
     }
 };
 
-export default mistral;
+export default gpt;

@@ -1,4 +1,4 @@
-//Ethix-MD-V2
+//ALG-MD-V2
 
 const FormData = require("form-data");
 async function remini(_0x33b965, _0x34eff3) {
@@ -48,4 +48,4 @@ async function remini(_0x33b965, _0x34eff3) {
 module.exports.remini = remini;
 
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+

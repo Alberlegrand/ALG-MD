@@ -1,0 +1,125 @@
+import config from '../../config.cjs';
+import {
+    addScheduledStatus,
+    getDailyStatusTimezone,
+    getStatusPublisherState,
+    removeScheduledStatus,
+    setStatusPublishingEnabled
+} from '../assistant/statusPublisher.js';
+
+const helpText = prefix => [
+    `📲 *Statuts automatiques*`,
+    `• ${prefix}statusauto add HH:MM text <texte>`,
+    `• Répondez à une image/vidéo avec ${prefix}statusauto add HH:MM image|video [légende]`,
+    `• ${prefix}statusauto list`,
+    `• ${prefix}statusauto remove <ID>`,
+    `• ${prefix}statusauto on|off`,
+    '',
+    `Publication quotidienne en ${getDailyStatusTimezone()}. L’audience comprend les contacts directs connus du bot.`
+].join('\n');
+
+function getMedia(m) {
+    const currentType = m.type === 'imageMessage'
+        ? 'image'
+        : m.type === 'videoMessage'
+            ? 'video'
+            : null;
+    if (currentType) {
+        return { type: currentType, message: m.message[m.type] };
+    }
+
+    const quotedType = m.quoted?.mtype === 'imageMessage'
+        ? 'image'
+        : m.quoted?.mtype === 'videoMessage'
+            ? 'video'
+            : null;
+    if (quotedType) {
+        return { type: quotedType, message: m.quoted.message[m.quoted.mtype] };
+    }
+    return null;
+}
+
+async function statusAutoCommand(m, sock) {
+    const prefix = config.PREFIX || '.';
+    const body = (m.body || '').trim();
+    const command = body.slice(prefix.length).split(/\s+/, 1)[0].toLowerCase();
+    if (command !== 'statusauto') return;
+
+    const botJid = sock.decodeJid(sock.user?.id || '');
+    const ownerJid = `${(config.OWNER_NUMBER || '').replace(/\D/g, '')}@s.whatsapp.net`;
+    const isOwner = Boolean(m.key?.fromMe || m.isSelf || m.sender === botJid || (config.OWNER_NUMBER && m.sender === ownerJid));
+    if (!isOwner) {
+        await m.reply('❌ Cette commande est réservée au propriétaire du bot.');
+        return;
+    }
+
+    const args = body.slice(prefix.length + command.length).trim();
+    const [subcommand = 'help', ...subArgs] = args.split(/\s+/);
+    const action = subcommand.toLowerCase();
+
+    try {
+        if (action === 'help') {
+            await m.reply(helpText(prefix));
+            return;
+        }
+
+        if (action === 'on' || action === 'off') {
+            setStatusPublishingEnabled(action === 'on');
+            await m.reply(action === 'on'
+                ? '✅ La publication quotidienne des statuts est activée.'
+                : '⏸️ La publication quotidienne des statuts est désactivée.');
+            return;
+        }
+
+        if (action === 'list') {
+            const state = getStatusPublisherState();
+            const scheduled = state.posts.length
+                ? state.posts.map(post => `• *#${post.id}* — ${post.time} — ${post.type}${post.content ? ` — ${post.content}` : ''}`).join('\n')
+                : 'Aucun statut programmé.';
+            await m.reply(`📲 *Statuts automatiques : ${state.enabled ? 'actifs' : 'inactifs'}*\nFuseau : ${getDailyStatusTimezone()}\nContacts connus : ${state.contacts}\n${scheduled}`);
+            return;
+        }
+
+        if (action === 'remove') {
+            const id = Number(subArgs[0]);
+            if (!Number.isInteger(id) || id < 1) {
+                await m.reply(`Utilisation : ${prefix}statusauto remove <ID>`);
+                return;
+            }
+            const removed = removeScheduledStatus(id);
+            await m.reply(removed
+                ? `✅ Le statut programmé #${id} a été supprimé.`
+                : `Aucun statut programmé avec l’ID #${id}.`);
+            return;
+        }
+
+        if (action === 'add') {
+            const addArgs = args.slice(subcommand.length).trim();
+            const match = /^(\d{2}:\d{2})\s+(text|image|video)\b(?:\s+([\s\S]*))?$/i.exec(addArgs);
+            if (!match) {
+                await m.reply(`Utilisation :\n${prefix}statusauto add 08:30 text Bonjour !\nRépondez à une image/vidéo avec ${prefix}statusauto add 08:30 image|video [légende]`);
+                return;
+            }
+
+            const [, time, requestedType, content = ''] = match;
+            const type = requestedType.toLowerCase();
+            const media = type === 'text' ? null : getMedia(m);
+            const post = await addScheduledStatus({
+                time,
+                type,
+                content,
+                mediaMessage: media?.message,
+                mediaType: media?.type
+            });
+            await m.reply(`✅ Statut ${post.type} programmé chaque jour à *${post.time}* (${getDailyStatusTimezone()}). ID : *#${post.id}*.`);
+            return;
+        }
+
+        await m.reply(helpText(prefix));
+    } catch (error) {
+        console.error('❌ Erreur de la commande .statusauto:', error);
+        await m.reply(`❌ ${error.message || 'Impossible de traiter la commande. Consultez les logs du bot.'}`);
+    }
+}
+
+export default statusAutoCommand;

@@ -1,6 +1,5 @@
 import { generateWAMessageFromContent, proto, prepareWAMessageMedia } from '@whiskeysockets/baileys';
 import fs from 'fs';
-import path from 'path';
 import config from '../../config.cjs';
 
 /**
@@ -52,8 +51,7 @@ export async function sendInteractiveButtons(sock, jid, { text, footer, title, b
 
     // Préparation de l'en-tête (avec image si disponible pour un rendu style carte professionnelle)
     let header = null;
-    const defaultImg = path.join(process.cwd(), 'src', 'hitdev.jpg');
-    const imgPath = image || (fs.existsSync(defaultImg) ? defaultImg : null);
+    const imgPath = image || null;
 
     if (imgPath && fs.existsSync(imgPath) && typeof sock.waUploadToServer === 'function') {
         try {
@@ -82,7 +80,9 @@ export async function sendInteractiveButtons(sock, jid, { text, footer, title, b
         }),
         header,
         nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
-            buttons: formattedButtons
+            buttons: formattedButtons,
+            messageParamsJson: "",
+            messageVersion: 1
         }),
         contextInfo: {
             mentionedJid: [cleanJid],
@@ -94,13 +94,33 @@ export async function sendInteractiveButtons(sock, jid, { text, footer, title, b
     const msg = generateWAMessageFromContent(cleanJid, {
         interactiveMessage
     }, { userJid: sock.user?.id });
+    const firstButtonName = formattedButtons[0]?.name;
+    const nativeFlowName = ['form_message', 'payment_info', 'review_and_pay'].includes(firstButtonName)
+        ? firstButtonName
+        : 'mixed';
 
     // Enregistrement dans le cache de messages pour répondre aux requêtes de retry E2EE de WhatsApp
     if (typeof sock.cacheMessage === 'function' && msg.key?.id) {
         sock.cacheMessage(msg.key.id, msg.message);
     }
 
-    await sock.relayMessage(cleanJid, msg.message, { messageId: msg.key.id });
+    await sock.relayMessage(cleanJid, msg.message, {
+        messageId: msg.key.id,
+        additionalNodes: [{
+            tag: 'biz',
+            attrs: {},
+            content: [{
+                tag: 'interactive',
+                attrs: { type: 'native_flow', v: '1' },
+                content: [{
+                    tag: 'native_flow',
+                    attrs: nativeFlowName === 'mixed'
+                        ? { v: '9', name: 'mixed' }
+                        : { name: nativeFlowName }
+                }]
+            }]
+        }]
+    });
     console.log(`🔘 [Boutons envoyés] vers ${cleanJid} (${formattedButtons.length} boutons actifs)`);
     return msg;
 }
@@ -110,149 +130,146 @@ export async function sendInteractiveButtons(sock, jid, { text, footer, title, b
  */
 export async function sendInteractiveList(sock, jid, { text, footer, title, buttonText = "Sélectionner une option", sections = [], quoted = null }) {
     const cleanJid = jid.includes(':') ? jid.split(':')[0] + '@s.whatsapp.net' : jid;
-
-    const listButton = {
-        name: "single_select",
-        buttonParamsJson: JSON.stringify({
-            title: buttonText,
-            sections: sections.map(sec => ({
-                title: sec.title,
-                rows: sec.rows.map(row => ({
-                    header: row.header || "",
-                    title: row.title,
-                    description: row.description || "",
-                    id: row.id
-                }))
+    const listMessage = proto.Message.ListMessage.create({
+        title: title || "",
+        description: text || "",
+        buttonText,
+        footerText: footer || `© ${config.botname || "ALG-MD"} Assistant`,
+        listType: proto.Message.ListMessage.ListType.SINGLE_SELECT,
+        sections: sections.map(section => ({
+            title: section.title,
+            rows: section.rows.map(row => ({
+                rowId: row.id,
+                title: row.title,
+                description: row.description || ""
             }))
-        })
-    };
-
-    return await sendInteractiveButtons(sock, cleanJid, {
-        title,
-        text,
-        footer,
-        buttons: [listButton],
-        quoted
+        }))
     });
+    const msg = generateWAMessageFromContent(cleanJid, {
+        listMessage
+    }, { userJid: sock.user?.id });
+
+    if (typeof sock.cacheMessage === 'function' && msg.key?.id) {
+        sock.cacheMessage(msg.key.id, msg.message);
+    }
+
+    await sock.relayMessage(cleanJid, msg.message, {
+        messageId: msg.key.id,
+        additionalNodes: [{
+            tag: 'biz',
+            attrs: {},
+            content: [{
+                tag: 'list',
+                attrs: { type: 'product_list', v: '2' }
+            }]
+        }]
+    });
+    console.log(`📋 [Liste interactive envoyée] vers ${cleanJid}`);
+    return msg;
 }
 
 /**
- * Tableau de Bord Principal Interactif avec Boutons & Menu Déroulant
+ * Accueil compact et menu adapté au chat et aux permissions.
  */
-export async function sendMainMenu(sock, jid, quoted = null) {
+export async function sendMainMenu(sock, jid, quoted = null, { isGroup = false, isGroupAdmin = false, isCreator = false } = {}) {
     const cleanJid = jid.includes(':') ? jid.split(':')[0] + '@s.whatsapp.net' : jid;
     const prefix = config.PREFIX || '.';
-    const uptime = process.uptime();
-    const hours = Math.floor(uptime / 3600);
-    const minutes = Math.floor((uptime % 3600) / 60);
-    const geminiKey = config.GEMINI_KEY || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
-    const geminiStatus = config.AI_ASSISTANT_ENABLED === false
-        ? "Désactivé"
-        : geminiKey
-            ? `Activé (${config.AI_MODEL || "gemini-3.5-flash"})`
-            : "Non configuré — clé GEMINI_KEY manquante";
+    const botName = config.botname || "ALG-MD";
+    const assistantEnabled = config.AI_ASSISTANT_ENABLED !== false;
+    const requestHint = isGroup
+        ? "Dans un groupe, mentionnez le bot pour lui parler."
+        : assistantEnabled
+            ? "Vous pouvez aussi écrire directement votre demande à l'assistant."
+            : "Choisissez une catégorie pour parcourir les commandes.";
+    const menuText = `🤖 *${botName}*
 
-    const menuText = `╭─────────────━┈⊷
-│ 🤖 *${config.botname || "ALG-MD"} Assistant*
-│ 👑 *Propriétaire :* ${config.OWNER_NAME || "Berny"}
-│ ⏱️ *Uptime :* ${hours}h ${minutes}m
-│ ⚡ *Préfixe :* [ ${prefix} ]
-│ 🧠 *Gemini :* ${geminiStatus}
-│ 💾 *Base :* Supabase Cloud
-╰─────────────━┈⊷
+Que souhaitez-vous faire ?
+Choisissez un raccourci ou une catégorie ci-dessous.
+${requestHint}`;
 
-📌 *Commandes rapides*
-├ ${prefix}play <titre> — musique
-├ ${prefix}tiktok <lien> — vidéo TikTok
-├ ${prefix}sticker — créer un sticker
-├ ${prefix}tagall — mentionner le groupe
-├ ${prefix}ping — tester le bot
-└ Posez une question sans préfixe pour parler à Gemini.
-
-Cliquez sur le menu déroulant pour parcourir les catégories.`;
-
-    // Sections du menu déroulant complet
-    const sections = [
-        {
-            title: "🧠 ASSISTANT & IA",
-            rows: [
-                { title: "🤖 Poser une question à l'IA", id: "action_ask_ai", description: "Discuter en langage naturel" },
-                { title: "⏰ Programmer un rappel", id: "action_create_reminder", description: "Créer un rappel automatique" },
-                { title: "🧠 Profil mémorisé", id: "action_inspect_profile", description: "Que sais-tu sur moi ?" },
-                { title: "📝 Notes & Mémos", id: "action_get_notes", description: "Consulter vos notes" },
-                { title: "📊 Résumer le groupe", id: "action_summarize_group", description: "Synthèse des discussions" }
-            ]
-        },
-        {
-            title: "📥 TÉLÉCHARGEMENT & MÉDIAS",
-            rows: [
-                { title: "🎵 Télécharger MP3 (.play)", id: `${prefix}play`, description: "Musique YouTube en audio" },
-                { title: "🎬 Télécharger Vidéo (.video)", id: `${prefix}video`, description: "Vidéo YouTube MP4" },
-                { title: "📱 Vidéo TikTok (.tiktok)", id: `${prefix}tiktok`, description: "Sans filigrane" },
-                { title: "📸 Image Pinterest (.pinterest)", id: `${prefix}pinterest`, description: "Recherche d'images" },
-                { title: "🎨 Créer un Sticker (.s)", id: `${prefix}s`, description: "Image en sticker" }
-            ]
-        },
-        {
-            title: "👥 GESTION DE GROUPE",
-            rows: [
-                { title: "📢 Taguer Tout le Monde (.tagall)", id: `${prefix}tagall`, description: "Mentionner tous les membres" },
-                { title: "🔗 Lien du Groupe (.link)", id: `${prefix}link`, description: "Lien d'invitation" },
-                { title: "🛡️ Anti-Lien (.antilink)", id: `${prefix}antilink on`, description: "Activer la protection" },
-                { title: "ℹ️ Infos Groupe (.groupinfo)", id: `${prefix}groupinfo`, description: "Détails et membres" }
-            ]
-        },
-        {
-            title: "🛠️ SYSTÈME & OUTILS",
-            rows: [
-                { title: "⚡ Latence & Ping (.ping)", id: `${prefix}ping`, description: "Tester la réactivité" },
-                { title: "🟢 État du Bot (.alive)", id: `${prefix}alive`, description: "Vérifier le statut" },
-                { title: "💱 Convertisseur Devises", id: "action_currency", description: "USD / HTG / EUR" }
-            ]
-        }
-    ];
-
-    // Boutons cliquables : Menu déroulant + Boutons de raccourcis
-    const buttons = [
-        {
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-                title: "📂 TOUTES LES COMMANDES",
-                sections
-            })
-        },
-        {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-                display_text: "⚡ Ping",
-                id: `${prefix}ping`
-            })
-        },
-        {
+    const quickActions = [
+        ...(assistantEnabled ? [{
             name: "quick_reply",
             buttonParamsJson: JSON.stringify({
                 display_text: "🤖 Parler à l'IA",
-                id: "Bonjour ! Comment peux-tu m'aider aujourd'hui ?"
+                id: "action_ask_ai"
+            })
+        }] : []),
+        {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+                display_text: "📥 Téléchargements",
+                id: `${prefix}help_download`
+            })
+        },
+        {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+                display_text: "📚 Aide",
+                id: "action_help_menu"
             })
         }
     ];
 
-    // 1. Envoi du texte complet garanti (immédiat, 100% lisible, 0 attente E2EE)
-    try {
-        await sock.sendMessage(cleanJid, { text: menuText });
-    } catch (_) {}
+    const rows = [
+        { title: "📥 Téléchargements", id: `${prefix}help_download`, description: "Musique, vidéos et médias" },
+        { title: "🛠️ Outils", id: `${prefix}help_tools`, description: "Utilitaires et convertisseurs" },
+        { title: "⚡ État et commandes", id: `${prefix}help_main`, description: "Ping et informations du bot" }
+    ];
+    if (assistantEnabled) {
+        rows.unshift({ title: "🤖 Assistant IA", id: "action_ask_ai", description: "Questions, rappels et aide" });
+    }
 
-    // 2. Envoi des boutons interactifs en complément
+    if (isGroup) {
+        rows.push({
+            title: "💬 Aide pour ce groupe",
+            id: "action_summarize_group",
+            description: "Résumé des échanges récents"
+        });
+        if (isGroupAdmin) {
+            rows.push({
+                title: "🛡️ Gestion du groupe",
+                id: `${prefix}help_group`,
+                description: "Outils réservés aux administrateurs"
+            });
+        }
+    }
+
+    if (isCreator) {
+        rows.push({
+            title: "🔐 Outils propriétaire",
+            id: `${prefix}help_owner`,
+            description: "Configuration et administration du bot"
+        });
+    }
+
+    try {
+        await sock.sendMessage(cleanJid, { text: menuText }, quoted ? { quoted } : {});
+    } catch (err) {
+        console.error("❌ Erreur envoi du texte d'accueil:", err.message || err);
+    }
+
     try {
         await sendInteractiveButtons(sock, cleanJid, {
-            title: "🌟 ALG-MD • OPTIONS INTERACTIVES 🌟",
-            text: "Cliquez sur une option rapide ci-dessous :",
-            footer: `© ${config.botname || "ALG-MD"} • Assistant Intelligent`,
-            buttons
+            text: "Accès rapide",
+            footer: `© ${botName}`,
+            buttons: quickActions,
+            quoted
         });
-        console.log(`📋 [Menu avec Boutons Envoyé] vers ${cleanJid}`);
     } catch (err) {
-        console.error("❌ Erreur envoi boutons interactifs:", err.message || err);
+        console.error("❌ Erreur envoi des raccourcis:", err.message || err);
+    }
+
+    try {
+        await sendInteractiveList(sock, cleanJid, {
+            title: "Menu ALG-MD",
+            text: "Choisissez une catégorie.",
+            footer: `© ${botName}`,
+            buttonText: "Parcourir les catégories",
+            sections: [{ title: "Catégories", rows }]
+        });
+    } catch (err) {
+        console.error("❌ Erreur envoi des catégories:", err.message || err);
     }
 }
 
@@ -277,34 +294,17 @@ Appuyez sur un bouton ci-dessous pour démarrer immédiatement :`;
 
     const buttons = [
         {
-            name: "single_select",
-            buttonParamsJson: JSON.stringify({
-                title: "📂 Ouvrir le Menu",
-                sections: [
-                    {
-                        title: "🚀 Démarrage Rapide",
-                        rows: [
-                            { title: "📋 Menu Complet", id: `${prefix}menu`, description: "Toutes les commandes du bot" },
-                            { title: "🤖 Poser une question à l'IA", id: "action_ask_ai", description: "Discuter avec Gemini" },
-                            { title: "⚡ Test Ping", id: `${prefix}ping`, description: "Vérifier la latence" },
-                            { title: "⏰ Poser un rappel", id: "action_create_reminder", description: "Rappels programmés" }
-                        ]
-                    }
-                ]
-            })
-        },
-        {
-            name: "quick_reply",
-            buttonParamsJson: JSON.stringify({
-                display_text: "📂 Menu Principal",
-                id: `${prefix}menu`
-            })
-        },
-        {
             name: "quick_reply",
             buttonParamsJson: JSON.stringify({
                 display_text: "⚡ Ping",
                 id: `${prefix}ping`
+            })
+        },
+        {
+            name: "quick_reply",
+            buttonParamsJson: JSON.stringify({
+                display_text: "🤖 Parler à l'IA",
+                id: "Bonjour ! Comment peux-tu m'aider aujourd'hui ?"
             })
         },
         {
@@ -318,9 +318,24 @@ Appuyez sur un bouton ci-dessous pour démarrer immédiatement :`;
     ];
 
     try {
-        await sendInteractiveButtons(sock, cleanJid, {
-            title: "🚀 ASSISTANT PRÊT & CONNECTÉ",
+        await sendInteractiveList(sock, cleanJid, {
+            title: "🚀 Démarrage Rapide",
             text,
+            footer: `© ${config.botname || "ALG-MD"}`,
+            buttonText: "Ouvrir le menu",
+            sections: [{
+                title: "Actions disponibles",
+                rows: [
+                    { title: "📋 Menu Complet", id: `${prefix}menu`, description: "Toutes les commandes du bot" },
+                    { title: "🤖 Poser une question à l'IA", id: "action_ask_ai", description: "Discuter avec Gemini" },
+                    { title: "⚡ Test Ping", id: `${prefix}ping`, description: "Vérifier la latence" },
+                    { title: "⏰ Poser un rappel", id: "action_create_reminder", description: "Rappels programmés" }
+                ]
+            }]
+        });
+        await sendInteractiveButtons(sock, cleanJid, {
+            title: "🚀 ASSISTANT PRÊT",
+            text: "Utilisez une action rapide ou ouvrez le menu.",
             footer: `© ${config.botname || "ALG-MD"}`,
             buttons
         });

@@ -15,6 +15,8 @@ import { Handler, Callupdate, GroupUpdate } from './src/event/index.js';
 import initDailyBriefing from './src/assistant/dailyBriefing.js';
 import { setupWebDashboard } from './src/assistant/webDashboard.js';
 import { sendWelcomeMessage } from './src/assistant/interactive.js';
+import sessionManager from './src/assistant/sessionManager.js';
+import { initStatusPublisher, trackKnownStatusContacts } from './src/assistant/statusPublisher.js';
 import { fileURLToPath } from 'url';
 import express from 'express';
 import pino from 'pino';
@@ -150,7 +152,14 @@ async function downloadSessionData() {
 
     try {
         const rawSession = config.SESSION_ID.trim();
-        const restored = await restoreSessionPayload(rawSession);
+        // 1. Résolution de la session courte (ALG-MD~...) via SessionManager
+        let targetSession = rawSession;
+        try {
+            const resolved = await sessionManager.resolveSession(rawSession);
+            if (resolved) targetSession = resolved;
+        } catch (_) {}
+
+        const restored = await restoreSessionPayload(targetSession);
         if (restored === 'bundle') {
             console.log("🔒 Session complète restaurée depuis SESSION_ID.");
             return true;
@@ -160,7 +169,7 @@ async function downloadSessionData() {
             return true;
         }
 
-        const sessdata = rawSession.startsWith('ALG-MD&') ? rawSession.slice('ALG-MD&'.length) : rawSession;
+        const sessdata = targetSession.startsWith('ALG-MD&') ? targetSession.slice('ALG-MD&'.length) : targetSession;
         const url = sessdata.startsWith('http') ? sessdata : `https://pastebin.com/raw/${sessdata}`;
         console.log("Téléchargement de la session depuis :", url);
         const response = await axios.get(url, { timeout: 10000 });
@@ -184,32 +193,29 @@ async function downloadSessionData() {
 function persistSessionToEnv() {
     try {
         if (!fs.existsSync(credsPath)) return;
-        const files = fs.readdirSync(sessionDir, { withFileTypes: true })
-            // Baileys can rebuild these snapshots; excluding them keeps SESSION_ID small enough for deployment variables.
-            .filter(entry =>
-                entry.isFile() &&
-                /^[A-Za-z0-9._-]+\.json$/.test(entry.name) &&
-                !entry.name.startsWith('app-state-sync-version-')
-            )
-            .map(entry => [entry.name, fs.readFileSync(path.join(sessionDir, entry.name), 'utf8')]);
-        const credsRaw = files.find(([name]) => name === 'creds.json')?.[1];
-        if (!credsRaw) return;
-        const creds = JSON.parse(credsRaw);
-        if (!creds?.registered && !creds?.me) return;
-        const bundle = gzipSync(Buffer.from(JSON.stringify({ version: 2, files }), 'utf8')).toString('base64');
-        const sessionString = `${sessionBundlePrefix}${bundle}`;
+        const bundle = sessionManager.buildSessionBundle();
+        if (!bundle) return;
 
         const envPath = path.join(__dirname, '.env');
-        if (!fs.existsSync(envPath)) {
-            console.warn("⚠️ Fichier .env absent : la session complète n’a pas pu être exportée. Conservez le dossier session/ sur un stockage persistant.");
+        if (!fs.existsSync(envPath)) return;
+
+        let envContent = fs.readFileSync(envPath, 'utf8');
+        // Si .env possède déjà un code de session court (ex: ALG-MD~a1b2c3d4), synchroniser le cache local sans écraser le code court
+        const shortMatch = envContent.match(/^[ \t]*SESSION_ID[ \t]*=[ \t]*(ALG-MD~[a-zA-Z0-9_-]+)/m);
+        if (shortMatch) {
+            const shortCode = shortMatch[1].slice('ALG-MD~'.length);
+            sessionManager.cache.set(shortCode, {
+                data: bundle,
+                updatedAt: Date.now()
+            });
+            sessionManager.saveLocalSessions();
             return;
         }
 
-        let envContent = fs.readFileSync(envPath, 'utf8');
         if (/^[ \t]*SESSION_ID[ \t]*=/m.test(envContent)) {
-            envContent = envContent.replace(/^[ \t]*SESSION_ID[ \t]*=.*$/m, `SESSION_ID=${sessionString}`);
+            envContent = envContent.replace(/^[ \t]*SESSION_ID[ \t]*=.*$/m, `SESSION_ID=${bundle}`);
         } else {
-            envContent = `SESSION_ID=${sessionString}\n` + envContent;
+            envContent = `SESSION_ID=${bundle}\n` + envContent;
         }
         fs.writeFileSync(envPath, envContent);
         console.log("💾 [Persistance] Session complète (credentials + clés) sauvegardée dans .env.");
@@ -310,6 +316,17 @@ async function start() {
         };
         currentMatrix = Matrix;
 
+        const trackContacts = contacts => {
+            try {
+                trackKnownStatusContacts(Array.isArray(contacts) ? contacts : [contacts], Matrix);
+            } catch (error) {
+                console.error('Erreur de sauvegarde des contacts connus pour les statuts:', error.message || error);
+            }
+        };
+        Matrix.ev.on('contacts.upsert', trackContacts);
+        Matrix.ev.on('contacts.update', trackContacts);
+        Matrix.ev.on('contacts.set', update => trackContacts(update?.contacts || []));
+
         Matrix.ev.on('connection.update', async (update) => {
             const { connection, lastDisconnect, qr } = update;
             if (qr) {
@@ -346,11 +363,45 @@ async function start() {
                 currentQR = null;
                 currentPairingCode = null;
                 connectedUser = Matrix.user;
+                try {
+                    initStatusPublisher(Matrix);
+                } catch (err) {
+                    console.error('Erreur d’initialisation des statuts automatiques:', err.message || err);
+                }
                 console.log(
                     chalk.greenBright.bold("🌟 ALG-MD-CONNECTED 🌟") +
                     chalk.white("\nStatus: ") + chalk.green("Successful ✅") +
                     chalk.cyanBright("\n🎉 Connected as: ") + chalk.yellow(Matrix.user?.name || Matrix.user?.id)
                 );
+
+                // Envoi de la Session ID courte lors du premier jumelage
+                const sessionSentFlag = path.join(sessionDir, '.session_sent');
+                const isFirstPairing = !fs.existsSync(sessionSentFlag);
+
+                if (isFirstPairing) {
+                    try {
+                        console.log(chalk.cyan("🔑 Premier jumelage détecté ! Génération et envoi de la Session ID courte..."));
+                        const { shortSessionId } = await sessionManager.createShortSession(Matrix.user?.id);
+                        sessionManager.updateEnvSessionId(shortSessionId);
+
+                        // Envoi de la session ID courte au numéro jumelé
+                        await sessionManager.sendSessionIdToUser(Matrix, Matrix.user.id, shortSessionId);
+
+                        // Si le propriétaire a un numéro distinct, lui envoyer également
+                        if (config.OWNER_NUMBER && !Matrix.user.id.includes(config.OWNER_NUMBER)) {
+                            await sessionManager.sendSessionIdToUser(Matrix, `${config.OWNER_NUMBER}@s.whatsapp.net`, shortSessionId).catch(() => {});
+                        }
+
+                        fs.writeFileSync(sessionSentFlag, JSON.stringify({
+                            sentAt: new Date().toISOString(),
+                            sessionId: shortSessionId,
+                            user: Matrix.user.id
+                        }), 'utf8');
+                        console.log(chalk.greenBright(`✅ Session ID courte envoyée et enregistrée : ${shortSessionId}`));
+                    } catch (sessionErr) {
+                        console.error("Erreur génération/envoi Session ID court:", sessionErr.message || sessionErr);
+                    }
+                }
 
                 // Envoi du message de connexion interactif avec boutons vers le menu
                 try {
@@ -382,6 +433,9 @@ async function start() {
                 for (const item of chatUpdate.messages || []) {
                     if (item.key?.id && item.message) {
                         sentMessagesCache.set(item.key.id, item.message);
+                    }
+                    if (item.key?.remoteJid) {
+                        trackContacts(item.key.remoteJid);
                     }
                 }
 

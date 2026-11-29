@@ -4,6 +4,7 @@ import fs from 'fs';
 import os from 'os';
 import { generateWAMessageFromContent, proto, prepareWAMessageMedia } from '@whiskeysockets/baileys';
 import config from '../../config.cjs';
+import { sendInteractiveButtons, sendInteractiveList } from '../assistant/interactive.js';
 
 // Get total memory and free memory in bytes
 const totalMemoryBytes = os.totalmem();
@@ -77,6 +78,60 @@ const test = async (m, Matrix) => {
   const pref = config.PREFIX;
 
   const validCommands = ['list', 'help', 'menu'];
+  const categoryIds = {
+    help_view_all: 'View All Menu',
+    help_download: 'Downloader Menu',
+    help_group: 'Group Menu',
+    help_tools: 'Tool Menu',
+    help_main: 'Main Menu',
+    help_owner: 'Owner Menu',
+    help_ai: 'Ai Menu',
+    help_search: 'Search Menu',
+    help_stalk: 'Stalk Menu',
+    help_converter: 'Converter Menu'
+  };
+  const selectedCategory = categoryIds[cmd];
+
+  if (validCommands.includes(cmd)) {
+    await Matrix.sendMessage(m.from, {
+      text: `╭─────────────━┈⊷
+│🤖 *${config.BOT_NAME}*
+│👑 *Propriétaire :* ${config.OWNER_NAME}
+│⚡ *Préfixe :* [ ${pref} ]
+│🖥️ *Mode :* ${mode}
+╰─────────────━┈⊷
+
+Choisissez une catégorie dans le menu déroulant.`
+    }, { quoted: m });
+    await sendInteractiveButtons(Matrix, m.from, {
+      text: 'Commandes rapides',
+      buttons: [
+        { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'ALIVE', id: `${prefix}alive` }) },
+        { name: 'quick_reply', buttonParamsJson: JSON.stringify({ display_text: 'PING', id: `${prefix}ping` }) }
+      ]
+    });
+    await sendInteractiveList(Matrix, m.from, {
+      title: 'Catégories du menu',
+      text: 'Sélectionnez une catégorie pour afficher ses commandes.',
+      buttonText: 'Choisir une catégorie',
+      sections: [{
+        title: 'Toutes les catégories',
+        rows: [
+          { title: 'Menu complet', id: `${prefix}help_view_all` },
+          { title: 'Téléchargements', id: `${prefix}help_download` },
+          { title: 'Groupes', id: `${prefix}help_group` },
+          { title: 'Outils', id: `${prefix}help_tools` },
+          { title: 'Menu principal', id: `${prefix}help_main` },
+          { title: 'Propriétaire', id: `${prefix}help_owner` },
+          { title: 'Intelligence artificielle', id: `${prefix}help_ai` },
+          { title: 'Recherche', id: `${prefix}help_search` },
+          { title: 'Profils', id: `${prefix}help_stalk` },
+          { title: 'Convertisseur', id: `${prefix}help_converter` }
+        ]
+      }]
+    });
+    return;
+  }
 
   if (validCommands.includes(cmd)) {
     let msg = generateWAMessageFromContent(m.from, {
@@ -217,7 +272,7 @@ const test = async (m, Matrix) => {
       messageId: msg.key.id
     });
   }
-  if (selectedId == "View All Menu") {
+  if (selectedId == "View All Menu" || selectedCategory === "View All Menu") {
     const str = `hey ${m.pushName} ${pushwish}
 ╭─────────────━┈⊷
 │🪀 ʙᴏᴛ ɴᴀᴍᴇ: *${config.BOT_NAME}* 
@@ -321,6 +376,7 @@ const test = async (m, Matrix) => {
 ✰ ${prefix}ALWAYSONLINE
 ✰ ${prefix}AUTOREAD
 ✰ ${prefix}AUTOVIEW
+✰ ${prefix}STATUSAUTO
 ╰━━━━━━━━━━━━━━━⪼
 ╭━❮ 𝚂𝚃𝙰𝙻𝙺 ❯━╮
 ✰ ${prefix}TRUECALLER
@@ -360,7 +416,7 @@ const test = async (m, Matrix) => {
       quoted: fgg
     });
   }
-  if (selectedId == "Downloader Menu") {
+  if (selectedId == "Downloader Menu" || selectedCategory === "Downloader Menu") {
     const str = `
 ╭━❮  DOWNLOAD  ❯━╮
 ✰ ${prefix}APK
@@ -397,7 +453,10 @@ const test = async (m, Matrix) => {
     });
   }
 
-  if (selectedId == "Group Menu") {
+  if (selectedId == "Group Menu" || selectedCategory === "Group Menu") {
+    if (!m.isGroup || !m.isGroupAdmin) {
+      return m.reply("🔒 Cette catégorie est réservée aux administrateurs d’un groupe.");
+    }
     const str = `
 ╭━❮  GRUOP  ❯━╮
 ✰ ${prefix}LINKGROUP 
@@ -430,7 +489,7 @@ const test = async (m, Matrix) => {
     });
   }
 
-  if (selectedId == "Main Menu") {
+  if (selectedId == "Main Menu" || selectedCategory === "Main Menu") {
     const str = `
 
 ╭━❮  MAIN  ❯━╮
@@ -458,7 +517,7 @@ const test = async (m, Matrix) => {
     });
   }
 
-  if (selectedId == "Owner Menu") {
+  if (selectedId == "Owner Menu" || selectedCategory === "Owner Menu") {
     const str = `
 ╭━❮  OWNER  ❯━╮
 ✰ ${prefix}JOIN
@@ -475,6 +534,7 @@ const test = async (m, Matrix) => {
 ✰ ${prefix}ALWAYSONLINE 
 ✰ ${prefix}AUTOREAD
 ✰ ${prefix}AUTOVIEW 
+✰ ${prefix}STATUSAUTO
 ╰━━━━━━━━━━━━━━━⪼`
     await Matrix.sendMessage(m.from, {
       image: fs.readFileSync('./src/hitdev.jpg'),
@@ -494,7 +554,7 @@ const test = async (m, Matrix) => {
     });
   }
 
-  if (selectedId == "Search Menu") {
+  if (selectedId == "Search Menu" || selectedCategory === "Search Menu") {
     const str = `
 ╭━❮  SEARCH  ❯━╮
 ✰ ${prefix}PLAY
@@ -526,7 +586,7 @@ const test = async (m, Matrix) => {
       quoted: m
     });
   }
-  if (selectedId == "Stalk Menu") {
+  if (selectedId == "Stalk Menu" || selectedCategory === "Stalk Menu") {
     const str = `
 ╭━❮  STALK  ❯━╮
 ✰ ${prefix}NOWA
@@ -552,7 +612,7 @@ const test = async (m, Matrix) => {
     });
   }
 
-  if (selectedId == "Tool Menu") {
+  if (selectedId == "Tool Menu" || selectedCategory === "Tool Menu") {
     const str = `
 ╭━❮  TOOL  ❯━╮
 ✰ ${prefix}CALCULATOR 
@@ -580,7 +640,7 @@ const test = async (m, Matrix) => {
     });
   }
 
-  if (selectedId == "Ai Menu") {
+  if (selectedId == "Ai Menu" || selectedCategory === "Ai Menu") {
     const str = `
 ╭━❮  AI  ❯━╮
 ✰ ${prefix}AI
@@ -609,7 +669,7 @@ const test = async (m, Matrix) => {
     });
   }
 
-  if (selectedId == "Converter Menu") {
+  if (selectedId == "Converter Menu" || selectedCategory === "Converter Menu") {
     const str = `
 ╭━❮  CONVERTER  ❯━╮
 ✰ ${prefix}ATTP
