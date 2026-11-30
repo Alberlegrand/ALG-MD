@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0a0e13">
+    <title>ALG-MD · Dashboard</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #0a0e13;
+            --surface: #111820;
+            --surface-raised: #151f29;
+            --line: #25313c;
+            --text: #e8eef3;
+            --muted: #82909d;
+            --green: #57d69a;
+            --green-soft: rgba(87, 214, 154, .12);
+            --red: #ff7777;
+            --amber: #f0bf67;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            background: radial-gradient(ellipse at 68% -18%, rgba(35, 91, 73, .22), transparent 38%), var(--bg);
+            font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        button, input { font: inherit; }
+        button { cursor: pointer; }
+        .shell { display: grid; grid-template-columns: minmax(220px, 248px) minmax(0, 1fr); min-height: 100vh; align-items: start; }
+        .shell[data-connected="false"] { display: block; min-height: 100vh; }
+        .shell[data-connected="false"] .sidebar,
+        .shell[data-connected="false"] .topbar,
+        .shell[data-connected="false"] #overview,
+        .shell[data-connected="false"] .metric-grid,
+        .shell[data-connected="false"] .content-grid,
+        .shell[data-connected="false"] .actions-panel,
+        .shell[data-connected="false"] .footer { display: none; }
+        .shell[data-connected="false"] .main { max-width: 930px; margin: 0 auto; padding: 46px 24px; }
+        .login-header { display: none; align-items: center; gap: 14px; margin-bottom: 24px; }
+        .shell[data-connected="false"] .login-header { display: flex; }
+        .login-header h1 { margin: 0; font-size: 24px; }
+        .login-header p { color: var(--muted); margin: 4px 0 0; font-size: 12px; }
+        .login-header .status-pill { margin-left: auto; flex-shrink: 0; }
+        .sidebar {
+            min-width: 0; min-height: 100vh; padding: 27px 17px;
+            display: flex; flex-direction: column; border-right: 1px solid var(--line);
+            background: #0c1117;
+        }
+        .brand { display: flex; align-items: center; gap: 12px; padding: 2px 8px 29px; text-decoration: none; color: var(--text); }
+        .brand-mark {
+            width: 39px; height: 39px; display: grid; place-items: center; border-radius: 12px;
+            color: #07140e; font-weight: 900; font-size: 19px;
+            background: linear-gradient(145deg, #76efb0, #3cb87d);
+            box-shadow: 0 8px 22px rgba(58, 194, 127, .19);
+        }
+        .brand-name { display: block; font-size: 16px; font-weight: 800; letter-spacing: -.4px; }
+        .brand-name span { color: var(--green); }
+        .brand-sub { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+        .nav-label { color: #65727e; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; padding: 0 11px; margin: 5px 0 9px; }
+        .nav { display: grid; gap: 5px; }
+        .nav a {
+            display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 10px;
+            color: #a7b2bc; text-decoration: none; font-size: 13px; font-weight: 600; transition: .18s ease;
+        }
+        .nav a:hover, .nav a.active { color: var(--text); background: #1a252e; }
+        .nav a.active { box-shadow: inset 2px 0 var(--green); }
+        .nav-icon { width: 19px; text-align: center; color: #8d9ba7; font-size: 15px; }
+        .sidebar-bottom { margin-top: auto; padding: 15px 12px 0; border-top: 1px solid var(--line); }
+        .sidebar-bottom p { margin: 0; color: var(--muted); font-size: 11px; }
+        .sidebar-version { margin-top: 4px !important; color: #5e6b76 !important; }
+        .main { min-width: 0; padding: 0 38px 42px; }
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between; gap: 20px;
+            min-height: 105px; border-bottom: 1px solid var(--line); margin-bottom: 29px;
+        }
+        .eyebrow { color: var(--green); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; margin: 0 0 5px; }
+        h1 { font-size: clamp(24px, 3vw, 31px); letter-spacing: -1px; line-height: 1.15; margin: 0; }
+        .topbar-actions { display: flex; align-items: center; gap: 13px; }
+        .updated { color: var(--muted); font-size: 11px; white-space: nowrap; }
+        .icon-btn, .button {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            border: 1px solid var(--line); border-radius: 9px; color: var(--text);
+            background: var(--surface-raised); padding: 9px 13px; font-size: 12px; font-weight: 700;
+            transition: background .16s ease, transform .16s ease, border-color .16s ease;
+        }
+        .icon-btn:hover, .button:hover { background: #1c2933; border-color: #3a4b58; transform: translateY(-1px); }
+        .button.primary { color: #08150e; border-color: transparent; background: var(--green); }
+        .button.primary:hover { background: #75e9ad; }
+        .button.danger { color: #ffc0c0; }
+        .button:disabled { opacity: .55; cursor: wait; transform: none; }
+        .status-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 7px 11px; font-size: 11px; font-weight: 700; }
+        .status-pill.connected { color: var(--green); background: var(--green-soft); border-color: rgba(87, 214, 154, .22); }
+        .status-pill.disconnected, .status-pill.error { color: var(--red); background: rgba(255, 119, 119, .1); border-color: rgba(255, 119, 119, .2); }
+        .status-pill.pairing, .status-pill.loading { color: var(--amber); background: rgba(240, 191, 103, .1); border-color: rgba(240, 191, 103, .2); }
+        .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        .status-pill.connected .status-dot { box-shadow: 0 0 0 4px rgba(87, 214, 154, .1); }
+        .hero {
+            display: flex; align-items: center; justify-content: space-between; gap: 24px;
+            padding: 25px 27px; border: 1px solid #264336; border-radius: 15px;
+            background: linear-gradient(108deg, rgba(28, 67, 49, .43), rgba(17, 24, 32, .94) 64%);
+            margin-bottom: 19px;
+        }
+        .hero h2 { font-size: 20px; letter-spacing: -.4px; margin: 0 0 5px; }
+        .hero p { color: #9eada7; font-size: 12px; margin: 0; }
+        .hero .status-pill { flex-shrink: 0; }
+        .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 19px; }
+        .metric, .panel { border: 1px solid var(--line); border-radius: 13px; background: rgba(17, 24, 32, .88); }
+        .metric { padding: 17px 18px; min-height: 112px; }
+        .metric-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; font-weight: 600; }
+        .metric-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: #1d2b34; color: var(--green); font-size: 14px; }
+        .metric-value { font-size: 21px; font-weight: 800; letter-spacing: -.5px; margin-top: 13px; }
+        .metric-note { color: var(--muted); font-size: 10px; margin-top: 2px; }
+        .content-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr); gap: 15px; margin-bottom: 19px; }
+        .panel { padding: 19px; min-width: 0; }
+        .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 17px; }
+        .panel h2 { font-size: 14px; margin: 0; letter-spacing: -.1px; }
+        .panel-sub { color: var(--muted); font-size: 11px; margin: 4px 0 0; }
+        .connection-detail { display: flex; align-items: center; gap: 13px; padding: 15px; border-radius: 10px; background: #0d141a; border: 1px solid #202b34; }
+        .avatar { flex: 0 0 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #20392e; color: var(--green); font-size: 18px; font-weight: 800; }
+        .connection-name { font-weight: 750; font-size: 13px; }
+        .connection-number { color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 3px; }
+        .connection-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; }
+        .small-note { color: var(--muted); font-size: 10px; }
+        .memory-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 18px 0 8px; }
+        .memory-row strong { font-size: 17px; }
+        .memory-row span { color: var(--muted); font-size: 11px; }
+        .progress { height: 7px; background: #202b34; border-radius: 99px; overflow: hidden; }
+        .progress-fill { width: 0; height: 100%; background: linear-gradient(90deg, #3dbd80, #8de5b5); border-radius: inherit; transition: width .4s ease; }
+        .system-list { display: grid; margin-top: 18px; }
+        .system-row { display: flex; justify-content: space-between; gap: 15px; padding: 10px 0; border-top: 1px solid #202b34; font-size: 11px; }
+        .system-row span:first-child { color: var(--muted); }
+        .system-row span:last-child { color: #c9d2d9; text-align: right; }
+        .actions-panel { margin-bottom: 19px; }
+        .actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .action-card { padding: 15px; border: 1px solid #24313a; border-radius: 11px; background: #0d141a; }
+        .action-card h3 { font-size: 12px; margin: 0 0 5px; }
+        .action-card p { color: var(--muted); font-size: 10px; min-height: 31px; margin: 0 0 13px; }
+        .action-card .button { width: 100%; }
+        .target-field { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 13px; }
+        .field label { display: block; color: #aeb9c2; font-size: 10px; font-weight: 700; margin-bottom: 6px; }
+        .field input {
+            width: 100%; border: 1px solid #2a3741; border-radius: 8px; background: #0a1015;
+            color: var(--text); padding: 10px 11px; outline: none; font-size: 12px;
+        }
+        .field input:focus { border-color: #4bc588; box-shadow: 0 0 0 3px rgba(75, 197, 136, .1); }
+        .pairing-grid { display: none; grid-template-columns: minmax(0, 1fr) minmax(250px, .8fr); gap: 15px; margin-bottom: 19px; }
+        .shell[data-connected="false"] .pairing-grid { display: grid; }
+        .pairing-grid[hidden] { display: none; }
+        .pairing-steps { color: #9ba8b2; font-size: 11px; padding-left: 18px; margin: 16px 0 0; }
+        .pairing-steps li { padding: 3px 0; }
+        .pair-code { display: flex; align-items: center; gap: 9px; margin-top: 12px; }
+        .pair-code[hidden], [hidden] { display: none !important; }
+        .pair-code output { color: var(--green); font: 800 24px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 2px; }
+        .qr-wrap { display: grid; place-items: center; min-height: 220px; background: white; border-radius: 10px; padding: 12px; }
+        .qr-wrap img { display: block; max-width: 195px; width: 100%; height: auto; }
+        .qr-placeholder { color: #63717b; font-size: 11px; text-align: center; }
+        .footer { color: #5c6973; text-align: center; font-size: 10px; padding: 12px 0 0; }
+        .toast { position: fixed; right: 22px; bottom: 20px; z-index: 20; max-width: min(390px, calc(100vw - 32px)); padding: 12px 16px; background: #17231e; color: #c5f3d9; border: 1px solid #315d43; border-radius: 10px; box-shadow: 0 16px 35px rgba(0,0,0,.35); font-size: 12px; }
+        .toast.error { background: #2b1919; border-color: #673737; color: #ffc1c1; }
+        .toast[hidden] { display: none; }
+        @media (max-width: 1040px) {
+            .main { padding: 0 24px 32px; }
+            .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 820px) {
+            .shell { grid-template-columns: minmax(0, 1fr); }
+            .sidebar { min-height: 0; padding: 13px 18px 9px; border-right: 0; border-bottom: 1px solid var(--line); }
+            .brand { padding: 0 2px 12px; }
+            .nav-label, .sidebar-bottom { display: none; }
+            .nav { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 2px; }
+            .nav a { flex: 0 0 auto; padding: 8px 10px; }
+            .main { padding: 0 18px 28px; }
+            .topbar { min-height: 88px; }
+        }
+        @media (max-width: 620px) {
+            .topbar { align-items: flex-start; padding: 20px 0; }
+            .topbar-actions { align-items: flex-end; flex-direction: column-reverse; gap: 8px; }
+            .updated { font-size: 9px; }
+            .hero { align-items: flex-start; flex-direction: column; padding: 20px; }
+            .metric-grid { gap: 9px; }
+            .metric { min-height: 100px; padding: 13px; }
+            .metric-value { font-size: 18px; }
+            .content-grid, .pairing-grid { grid-template-columns: 1fr; }
+            .actions-grid { grid-template-columns: 1fr; }
+            .action-card p { min-height: auto; }
+            .target-field { grid-template-columns: 1fr; }
+            .connection-footer { align-items: flex-start; flex-direction: column; }
+            .panel { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app-shell" class="shell" data-connected="__INITIAL_CONNECTED__">
+        <aside class="sidebar">
+            <a class="brand" href="#overview" aria-label="ALG-MD Dashboard">
+                <span class="brand-mark">A</span>
+                <span><span class="brand-name">ALG<span>-MD</span></span><span class="brand-sub">Bot control center</span></span>
+            </a>
+            <p class="nav-label">ESPACE DE GESTION</p>
+            <nav class="nav" aria-label="Navigation principale">
+                <a class="active" href="#overview"><span class="nav-icon">◈</span> Vue d’ensemble</a>
+                <a href="#whatsapp"><span class="nav-icon">◉</span> WhatsApp</a>
+                <a href="#tools"><span class="nav-icon">⌘</span> Actions rapides</a>
+                <a href="#pairing"><span class="nav-icon">⤴</span> Connexion</a>
+            </nav>
+            <div class="sidebar-bottom">
+                <p>ALG-MD · WhatsApp Assistant</p>
+                <p class="sidebar-version">Console locale de gestion</p>
+            </div>
+        </aside>
+
+        <main class="main">
+            <header class="login-header">
+                <span class="brand-mark">A</span>
+                <div>
+                    <h1>Connexion WhatsApp</h1>
+                    <p>Associez votre compte pour ouvrir le tableau de bord ALG-MD.</p>
+                </div>
+                <span id="login-status" class="status-pill loading"><span class="status-dot"></span><span>Connexion…</span></span>
+            </header>
+            <header class="topbar">
+                <div><p class="eyebrow">BOT MANAGEMENT</p><h1>Vue d’ensemble</h1></div>
+                <div class="topbar-actions">
+                    <span id="last-updated" class="updated">Synchronisation en cours…</span>
+                    <button id="refresh-button" class="icon-btn" type="button" aria-label="Actualiser le dashboard">↻ <span>Actualiser</span></button>
+                </div>
+            </header>
+
+            <section id="overview" class="hero" aria-live="polite">
+                <div>
+                    <h2 id="hero-title">Votre bot, en un coup d’œil.</h2>
+                    <p id="hero-description">Récupération de l’état WhatsApp et des ressources du serveur…</p>
+                </div>
+                <div id="status-badge" class="status-pill loading"><span class="status-dot"></span><span id="status-label">Connexion…</span></div>
+            </section>
+
+            <section class="metric-grid" aria-label="Indicateurs principaux">
+                <article class="metric">
+                    <div class="metric-head"><span>Disponibilité</span><span class="metric-icon">◉</span></div>
+                    <div id="stat-connection" class="metric-value">—</div>
+                    <div id="stat-connection-note" class="metric-note">État de la session WhatsApp</div>
+                </article>
+                <article class="metric">
+                    <div class="metric-head"><span>Temps actif</span><span class="metric-icon">◷</span></div>
+                    <div id="stat-uptime" class="metric-value">—</div>
+                    <div class="metric-note">Depuis le dernier lancement du processus</div>
+                </article>
+                <article class="metric">
+                    <div class="metric-head"><span>Mémoire Node.js</span><span class="metric-icon">▤</span></div>
+                    <div id="stat-memory" class="metric-value">—</div>
+                    <div class="metric-note">Heap utilisé / alloué</div>
+                </article>
+                <article class="metric">
+                    <div class="metric-head"><span>Base Supabase</span><span class="metric-icon">◫</span></div>
+                    <div id="stat-supabase" class="metric-value">—</div>
+                    <div class="metric-note">Configuration détectée</div>
+                </article>
+            </section>
+
+            <div class="content-grid">
+                <section id="whatsapp" class="panel">
+                    <div class="panel-head">
+                        <div><h2>Session WhatsApp</h2><p class="panel-sub">État du compte lié au bot</p></div>
+                        <button id="restart-button" class="button danger" type="button">↻ Redémarrer</button>
+                    </div>
+                    <div class="connection-detail">
+                        <div id="connection-avatar" class="avatar">A</div>
+                        <div><div id="connected-name" class="connection-name">En attente du compte</div><div id="connected-phone" class="connection-number">—</div></div>
+                    </div>
+                    <div class="connection-footer">
+                        <span id="connection-state" class="small-note">La session WhatsApp n’est pas encore connectée.</span>
+                        <span id="connection-badge" class="status-pill loading"><span class="status-dot"></span><span>En attente</span></span>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head">
+                        <div><h2>Ressources du serveur</h2><p class="panel-sub">Mesures live du processus Node.js</p></div>
+                        <span class="metric-icon">⌁</span>
+                    </div>
+                    <div class="memory-row"><strong id="memory-detail">—</strong><span id="memory-percent">—</span></div>
+                    <div class="progress" role="progressbar" aria-label="Mémoire heap utilisée" aria-valuemin="0" aria-valuemax="100">
+                        <div id="memory-bar" class="progress-fill"></div>
+                    </div>
+                    <div class="system-list">
+                        <div class="system-row"><span>Modèle IA</span><span id="stat-model">—</span></div>
+                        <div class="system-row"><span>Version Node.js</span><span id="node-version">—</span></div>
+                        <div class="system-row"><span>Plateforme</span><span id="server-platform">—</span></div>
+                    </div>
+                </section>
+            </div>
+
+            <section id="tools" class="panel actions-panel">
+                <div class="panel-head"><div><h2>Actions rapides</h2><p class="panel-sub">Envoyer un test ou les menus au compte connecté</p></div></div>
+                <div class="target-field">
+                    <div class="field"><label for="target-number">Destinataire (facultatif)</label><input id="target-number" type="tel" autocomplete="tel" placeholder="Numéro WhatsApp avec indicatif"></div>
+                    <div class="field"><label for="test-message">Message de test</label><input id="test-message" type="text" maxlength="500" value="Bonjour ! Message de test depuis le dashboard ALG-MD."></div>
+                </div>
+                <div class="actions-grid">
+                    <article class="action-card"><h3>Tester l’envoi</h3><p>Envoie le texte ci-dessus par WhatsApp.</p><button class="button primary action-button" data-action="send-test" type="button">Envoyer le test</button></article>
+                    <article class="action-card"><h3>Envoyer le menu</h3><p>Partage le menu principal interactif du bot.</p><button class="button action-button" data-action="send-menu" type="button">Envoyer le menu</button></article>
+                    <article class="action-card"><h3>Message d’accueil</h3><p>Envoie la carte de bienvenue avec les options du bot.</p><button class="button action-button" data-action="send-welcome" type="button">Envoyer l’accueil</button></article>
+                </div>
+                <p id="action-feedback" class="panel-sub" role="status" aria-live="polite"></p>
+            </section>
+
+            <section id="pairing" class="pairing-grid">
+                <article class="panel">
+                    <div class="panel-head"><div><h2>Lier un compte WhatsApp</h2><p class="panel-sub">Saisis le numéro avec son indicatif international.</p></div></div>
+                    <div class="field">
+                        <label for="phone-input">Numéro de téléphone</label>
+                        <div style="display:flex;gap:8px"><input id="phone-input" type="tel" autocomplete="tel" placeholder="509444727644"><button id="pair-button" class="button primary" type="button">Générer le code</button></div>
+                    </div>
+                    <div id="pair-code-display" class="pair-code" hidden><span>Code :</span><output id="code-text">--------</output><button id="copy-button" class="button" type="button">Copier</button></div>
+                    <ol class="pairing-steps"><li>WhatsApp → Paramètres → Appareils connectés.</li><li>Choisis « Connecter un appareil ».</li><li>Appuie sur « Lier avec un numéro de téléphone », puis saisis le code.</li></ol>
+                </article>
+                <article class="panel">
+                    <div class="panel-head"><div><h2>Connexion par QR code</h2><p class="panel-sub">Scanne ce code depuis WhatsApp.</p></div></div>
+                    <div class="qr-wrap"><img id="qr-image" alt="QR code de connexion WhatsApp" hidden><div id="qr-placeholder" class="qr-placeholder">En attente d’un QR code…</div></div>
+                </article>
+            </section>
+
+            <footer class="footer">ALG-MD Dashboard <span id="footer-version"></span> · Données actualisées automatiquement.</footer>
+        </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+        const byId = id => document.getElementById(id);
+        let currentPairingCode = null;
+        let isRefreshing = false;
+        let toastTimer;
+
+        function showToast(message, isError = false) {
+            const toast = byId('toast');
+            toast.textContent = message;
+            toast.classList.toggle('error', isError);
+            toast.hidden = false;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+        }
+
+        function setConnectionBadge(status, label) {
+            const badgeStatus = ['connected', 'disconnected', 'pairing', 'error'].includes(status) ? status : 'loading';
+            const connected = status === 'connected';
+            byId('app-shell').dataset.connected = connected ? 'true' : 'false';
+            const badge = byId('status-badge');
+            badge.className = 'status-pill ' + badgeStatus;
+            byId('status-label').textContent = label;
+            const loginBadge = byId('login-status');
+            loginBadge.className = 'status-pill ' + badgeStatus;
+            loginBadge.querySelector('span:last-child').textContent = label;
+            const connectionBadge = byId('connection-badge');
+            connectionBadge.className = 'status-pill ' + badgeStatus;
+            connectionBadge.querySelector('span:last-child').textContent = label;
+            byId('stat-connection').textContent = status === 'connected' ? 'En ligne' : status === 'pairing' ? 'Jumelage' : 'Hors ligne';
+            byId('stat-connection-note').textContent = status === 'connected' ? 'Session WhatsApp active' : 'Aucune session active';
+            byId('connection-state').textContent = status === 'connected' ? 'La session peut envoyer et recevoir des messages.' : 'La session WhatsApp n’est pas encore connectée.';
+            byId('restart-button').disabled = status !== 'connected';
+            document.querySelectorAll('.action-button').forEach(button => { button.disabled = status !== 'connected'; });
+        }
+
+        function displayPairCode(code) {
+            currentPairingCode = code;
+            byId('code-text').textContent = code.length === 8 ? code.slice(0, 4) + ' - ' + code.slice(4) : code;
+            byId('pair-code-display').hidden = false;
+        }
+
+        async function apiRequest(url, options = {}) {
+            const response = await fetch(url, options);
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || 'La requête a échoué (' + response.status + ').');
+            return data;
+        }
+
+        async function fetchStatus() {
+            if (isRefreshing) return;
+            isRefreshing = true;
+            const startedAt = performance.now();
+            try {
+                const data = await apiRequest('/api/status');
+                const status = data.status || 'disconnected';
+                const statusLabel = status === 'connected' ? 'Connecté' : status === 'pairing' ? 'Jumelage' : 'Déconnecté';
+                setConnectionBadge(status, statusLabel);
+                byId('hero-title').textContent = status === 'connected' ? 'Tout fonctionne, ' + (data.user?.name || 'votre bot') + '.' : 'Connectez votre compte WhatsApp.';
+                byId('hero-description').textContent = status === 'connected'
+                    ? 'Votre session est active. Gérez la connexion, les ressources et les actions du bot depuis cette page.'
+                    : 'Liez WhatsApp pour activer les commandes, les réponses et les outils du bot.';
+                const rawId = data.user?.id || '';
+                const displayName = data.user?.name || data.botName || 'Compte WhatsApp';
+                byId('connected-name').textContent = displayName;
+                byId('connected-phone').textContent = rawId ? rawId.split('@')[0].split(':')[0] : (data.phoneNumber || 'Numéro non disponible');
+                byId('connection-avatar').textContent = displayName.trim().slice(0, 1).toUpperCase();
+                byId('stat-uptime').textContent = data.uptime || '—';
+                byId('stat-memory').textContent = data.memory || '—';
+                byId('memory-detail').textContent = data.memory || '—';
+                const memoryPercent = data.memoryTotal ? Math.min(100, Math.round(data.memoryUsed / data.memoryTotal * 100)) : 0;
+                byId('memory-percent').textContent = memoryPercent + '% utilisé';
+                byId('memory-bar').style.width = memoryPercent + '%';
+                document.querySelector('.progress').setAttribute('aria-valuenow', String(memoryPercent));
+                byId('stat-supabase').textContent = data.supabase ? 'Prête' : 'Non configurée';
+                byId('stat-model').textContent = data.aiModel || 'Non configuré';
+                byId('node-version').textContent = data.nodeVersion || '—';
+                byId('server-platform').textContent = data.platform || '—';
+                byId('last-updated').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR') + ' · ' + Math.round(performance.now() - startedAt) + ' ms';
+                byId('footer-version').textContent = data.nodeVersion ? '· Node ' + data.nodeVersion : '';
+
+                if (!byId('phone-input').value && data.phoneNumber) byId('phone-input').value = data.phoneNumber;
+                if (data.pairingCode) displayPairCode(data.pairingCode);
+                const qrImage = byId('qr-image');
+                const qrPlaceholder = byId('qr-placeholder');
+                if (data.qrImage) {
+                    if (qrImage.src !== data.qrImage) qrImage.src = data.qrImage;
+                    qrImage.hidden = false;
+                    qrPlaceholder.hidden = true;
+                } else {
+                    qrImage.removeAttribute('src');
+                    qrImage.hidden = true;
+                    qrPlaceholder.hidden = false;
+                    qrPlaceholder.textContent = status === 'connected' ? 'Compte déjà connecté.' : 'En attente du QR code…';
+                }
+            } catch (error) {
+                setConnectionBadge('error', 'API indisponible');
+                byId('hero-description').textContent = 'Impossible de récupérer l’état du bot. Vérifiez le serveur puis actualisez.';
+                showToast('Erreur de connexion au serveur : ' + error.message, true);
+                console.error('Erreur de récupération du statut:', error);
+            } finally {
+                isRefreshing = false;
+            }
+        }
+
+        async function generatePairCode() {
+            const phone = byId('phone-input').value.trim();
+            if (!phone) {
+                showToast('Saisis le numéro avec son indicatif pays.', true);
+                return;
+            }
+            const button = byId('pair-button');
+            button.disabled = true;
+            button.textContent = 'Génération…';
+            try {
+                const data = await apiRequest('/api/pair', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phoneNumber: phone })
+                });
+                if (!data.pairingCode) throw new Error('Aucun code de jumelage reçu.');
+                displayPairCode(data.pairingCode);
+                showToast('Code de jumelage généré.');
+            } catch (error) {
+                showToast(error.message, true);
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Générer le code';
+            }
+        }
+
+        async function restartConnection() {
+            if (!confirm('Redémarrer la connexion WhatsApp ?')) return;
+            const button = byId('restart-button');
+            button.disabled = true;
+            try {
+                await apiRequest('/api/restart', { method: 'POST' });
+                showToast('Redémarrage de la connexion demandé.');
+                setTimeout(fetchStatus, 1800);
+            } catch (error) {
+                showToast(error.message, true);
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function runAction(action, button) {
+            const endpoints = { 'send-test': '/api/send-test', 'send-menu': '/api/send-menu', 'send-welcome': '/api/send-welcome' };
+            const endpoint = endpoints[action];
+            if (!endpoint) return;
+            const originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Envoi…';
+            byId('action-feedback').textContent = 'Action en cours…';
+            try {
+                const payload = { to: byId('target-number').value.trim() };
+                if (action === 'send-test') payload.text = byId('test-message').value.trim();
+                const data = await apiRequest(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const target = data.target ? data.target.split('@')[0].split(':')[0] : 'compte connecté';
+                byId('action-feedback').textContent = 'Action envoyée à ' + target + '.';
+                showToast('Action envoyée avec succès.');
+            } catch (error) {
+                byId('action-feedback').textContent = 'Échec : ' + error.message;
+                showToast(error.message, true);
+            } finally {
+                button.textContent = originalText;
+                button.disabled = byId('stat-connection').textContent !== 'En ligne';
+            }
+        }
+
+        byId('refresh-button').addEventListener('click', fetchStatus);
+        byId('pair-button').addEventListener('click', generatePairCode);
+        byId('restart-button').addEventListener('click', restartConnection);
+        byId('copy-button').addEventListener('click', async () => {
+            if (!currentPairingCode) return;
+            try {
+                await navigator.clipboard.writeText(currentPairingCode);
+                showToast('Code copié.');
+            } catch (error) {
+                showToast('Copie impossible : ' + error.message, true);
+            }
+        });
+        document.querySelectorAll('.action-button').forEach(button => {
+            button.addEventListener('click', () => runAction(button.dataset.action, button));
+        });
+        document.querySelectorAll('.nav a').forEach(link => {
+            link.addEventListener('click', () => {
+                document.querySelectorAll('.nav a').forEach(item => item.classList.remove('active'));
+                link.classList.add('active');
+            });
+        });
+
+        fetchStatus();
+        setInterval(fetchStatus, 5000);
+    </script>
+</body>
+</html>
