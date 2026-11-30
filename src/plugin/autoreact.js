@@ -1,4 +1,5 @@
 import config from '../../config.cjs';
+import { setOwnerToolFromCommand } from '../assistant/ownerTools.js';
 
 const autoreadCommand = async (m, Matrix) => {
   const botNumber = await Matrix.decodeJid(Matrix.user.id);
@@ -12,11 +13,9 @@ const text = m.body.slice(prefix.length + cmd.length).trim();
     let responseMessage;
 
     if (text === 'on') {
-      config.AUTO_REACT = true;
-      responseMessage = "AUTO_REACT has been enabled.";
+      responseMessage = await setOwnerToolFromCommand('auto_react', true, "AUTO_REACT has been enabled.");
     } else if (text === 'off') {
-      config.AUTO_REACT = false;
-      responseMessage = "AUTO_REACT has been disabled.";
+      responseMessage = await setOwnerToolFromCommand('auto_react', false, "AUTO_REACT has been disabled.");
     } else {
       responseMessage = "Usage:\n- `autoreact on`: Enable Auto-React\n- `autoreact off`: Disable Auto-React";
     }

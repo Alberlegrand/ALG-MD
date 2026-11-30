@@ -1,11 +1,39 @@
 import QRCode from 'qrcode';
 import os from 'os';
+import { timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import config from '../../config.cjs';
 import supabaseManager from './supabaseClient.js';
 import { sendMainMenu, sendWelcomeMessage } from './interactive.js';
+import { getOwnerToolList, getOwnerToolSettings, setOwnerToolEnabled } from './ownerTools.js';
 
 const dashboardHtml = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8');
+
+function requireDashboardAuth(req, res, next) {
+    res.set('Cache-Control', 'no-store');
+    res.vary('Authorization');
+    const expectedPassword = config.DASHBOARD_PASSWORD;
+    if (!expectedPassword) {
+        return res.status(503).type('text').send('Dashboard indisponible : configurez DASHBOARD_PASSWORD.');
+    }
+
+    const authorization = req.headers.authorization || '';
+    const match = /^Basic\s+([A-Za-z0-9+/=]+)$/i.exec(authorization);
+    if (match) {
+        const credentials = Buffer.from(match[1], 'base64').toString('utf8');
+        const separator = credentials.indexOf(':');
+        const username = separator < 0 ? '' : credentials.slice(0, separator);
+        const password = separator < 0 ? '' : credentials.slice(separator + 1);
+        const passwordBuffer = Buffer.from(password);
+        const expectedBuffer = Buffer.from(expectedPassword);
+        const passwordMatches = passwordBuffer.length === expectedBuffer.length
+            && timingSafeEqual(passwordBuffer, expectedBuffer);
+        if (username === 'owner' && passwordMatches) return next();
+    }
+
+    res.set('WWW-Authenticate', 'Basic realm="ALG-MD Dashboard", charset="UTF-8"');
+    return res.status(401).type('text').send('Authentification requise.');
+}
 
 function getDashboardTarget(req, botContext) {
     const requestedTarget = req.body?.to;
@@ -26,6 +54,35 @@ function getDashboardTarget(req, botContext) {
  * Gestionnaire du tableau de bord Web et des endpoints de connexion
  */
 export function setupWebDashboard(app, botContext) {
+    app.use('/api', requireDashboardAuth);
+
+    app.get('/api/owner-tools', async (req, res) => {
+        try {
+            const tools = await getOwnerToolSettings();
+            res.json({ tools });
+        } catch (error) {
+            console.error('Erreur api/owner-tools:', error);
+            res.status(500).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.put('/api/owner-tools/:toolId', async (req, res) => {
+        const { enabled } = req.body || {};
+        if (typeof enabled !== 'boolean') {
+            return res.status(400).json({ error: 'Le champ enabled doit être un booléen.' });
+        }
+        try {
+            if (!getOwnerToolList().some(tool => tool.id === req.params.toolId)) {
+                return res.status(404).json({ error: 'Outil propriétaire inconnu.' });
+            }
+            const tool = await setOwnerToolEnabled(req.params.toolId, enabled);
+            res.json({ success: true, tool });
+        } catch (error) {
+            console.error(`Erreur api/owner-tools/${req.params.toolId}:`, error);
+            res.status(500).json({ error: error.message || String(error) });
+        }
+    });
+
     app.post('/api/send-test', async (req, res) => {
         try {
             const matrix = botContext.getMatrix();
@@ -133,7 +190,7 @@ export function setupWebDashboard(app, botContext) {
         }
     });
 
-    app.get('/', (req, res) => {
+    app.get('/', requireDashboardAuth, (req, res) => {
         const connected = botContext.getState().status === 'connected';
         const html = dashboardHtml.replace('__INITIAL_CONNECTED__', String(connected));
         res.type('html').send(html);

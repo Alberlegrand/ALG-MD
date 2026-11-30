@@ -41,7 +41,7 @@ class SupabaseManager {
     }
 
     // Helper utilisant le fetch natif de Node.js (fonctionne sans aucun npm install)
-    async restRequest(endpoint, method = 'GET', data = null, headers = {}) {
+    async restRequest(endpoint, method = 'GET', data = null, headers = {}, signal) {
         const url = `${this.getUrl()}/rest/v1/${endpoint}`;
         const key = this.getKey();
 
@@ -58,6 +58,7 @@ class SupabaseManager {
         if (data && (method === 'POST' || method === 'PATCH' || method === 'PUT')) {
             options.body = typeof data === 'string' ? data : JSON.stringify(data);
         }
+        if (signal) options.signal = signal;
 
         const res = await fetch(url, options);
         let responseData = null;
@@ -290,6 +291,62 @@ class SupabaseManager {
             console.error('Erreur markReminderCompleted Supabase:', e.message);
             return false;
         }
+    }
+
+    async getOwnerToolSettings(instanceId) {
+        if (!this.isConfigured()) {
+            throw new Error('Supabase n’est pas configuré.');
+        }
+
+        if (this.supabase) {
+            const { data, error } = await this.supabase
+                .from('owner_tool_settings')
+                .select('tool_id, enabled')
+                .eq('instance_id', instanceId)
+                .abortSignal(AbortSignal.timeout(10000));
+            if (error) throw new Error(`Lecture des réglages propriétaires impossible: ${error.message}`);
+            return data || [];
+        }
+
+        const result = await this.restRequest(
+            `owner_tool_settings?instance_id=eq.${encodeURIComponent(instanceId)}&select=tool_id,enabled`,
+            'GET',
+            null,
+            {},
+            AbortSignal.timeout(10000)
+        );
+        return result.data || [];
+    }
+
+    async setOwnerToolSetting(instanceId, toolId, enabled) {
+        if (!this.isConfigured()) {
+            throw new Error('Supabase n’est pas configuré.');
+        }
+
+        const payload = {
+            instance_id: instanceId,
+            tool_id: toolId,
+            enabled,
+            updated_at: new Date().toISOString()
+        };
+
+        if (this.supabase) {
+            const { error } = await this.supabase
+                .from('owner_tool_settings')
+                .upsert(payload, { onConflict: 'instance_id,tool_id' })
+                .abortSignal(AbortSignal.timeout(10000));
+            if (error) throw new Error(`Enregistrement du réglage propriétaire impossible: ${error.message}`);
+            return true;
+        }
+
+        await this.restRequest(
+            'owner_tool_settings?on_conflict=instance_id,tool_id',
+            'POST',
+            payload,
+            { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+            AbortSignal.timeout(10000)
+        );
+        return true;
     }
 }
 

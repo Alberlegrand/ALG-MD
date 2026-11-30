@@ -88,3 +88,12 @@
 <a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com?font=EB+Garamond&weight=800&size=28&duration=4000&pause=1000&random=false&width=435&lines=THANKS+ALL+USE;MY+BOT+ALG-MD" alt="Typing SVG" /></a>
 <p>---
 README.MD FILE DONT COPY </p>
+
+## Dashboard web et outils propriétaire
+
+Configurez les variables suivantes dans l’environnement du bot :
+
+- `DASHBOARD_PASSWORD` : mot de passe obligatoire pour accéder au dashboard et à toutes ses API. À l’invite HTTP, utilisez le nom d’utilisateur `owner`.
+- `SUPABASE_URL` et `SUPABASE_SECRET_KEY` : accès serveur Supabase requis pour charger et enregistrer les réglages propriétaires. N’utilisez pas une clé publique/anon pour cette table.
+
+Exécutez le fichier `supabase_schema.sql` dans l’éditeur SQL Supabase avant le premier démarrage afin de créer `owner_tool_settings`. La table a RLS activé sans politique publique; utilisez une clé serveur gardée secrète. Sans ces réglages, le bot peut démarrer avec sa configuration locale, mais les outils du dashboard signaleront l’erreur et ne confirmeront aucun changement non enregistré. Utilisez HTTPS si le dashboard est accessible depuis un réseau distant.

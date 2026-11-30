@@ -1,4 +1,5 @@
 import config from '../../config.cjs';
+import { setOwnerToolFromCommand } from '../assistant/ownerTools.js';
 
 const alwaysonlineCommand = async (m, Matrix) => {
   const botNumber = await Matrix.decodeJid(Matrix.user.id);
@@ -12,11 +13,9 @@ const text = m.body.slice(prefix.length + cmd.length).trim();
     let responseMessage;
 
     if (text === 'on') {
-      config.ALWAYS_ONLINE = true;
-      responseMessage = "Always Online has been enabled.";
+      responseMessage = await setOwnerToolFromCommand('always_online', true, "Always Online has been enabled.");
     } else if (text === 'off') {
-      config.ALWAYS_ONLINE = false;
-      responseMessage = "Always Online has been disabled.";
+      responseMessage = await setOwnerToolFromCommand('always_online', false, "Always Online has been disabled.");
     } else {
       responseMessage = "Usage:\n- `alwaysonline on`: Enable Always Online\n- `alwaysonline off`: Disable Always Online";
     }

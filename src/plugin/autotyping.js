@@ -1,4 +1,5 @@
 import config from '../../config.cjs';
+import { setOwnerToolFromCommand } from '../assistant/ownerTools.js';
 
 const autotypingCommand = async (m, Matrix) => {
   const botNumber = await Matrix.decodeJid(Matrix.user.id);
@@ -12,11 +13,9 @@ const text = m.body.slice(prefix.length + cmd.length).trim();
     let responseMessage;
 
     if (text === 'on') {
-      config.AUTO_TYPING = true;
-      responseMessage = "Auto-Typing has been enabled.";
+      responseMessage = await setOwnerToolFromCommand('auto_typing', true, "Auto-Typing has been enabled.");
     } else if (text === 'off') {
-      config.AUTO_TYPING = false;
-      responseMessage = "Auto-Typing has been disabled.";
+      responseMessage = await setOwnerToolFromCommand('auto_typing', false, "Auto-Typing has been disabled.");
     } else {
       responseMessage = "Usage:\n- `autotyping on`: Enable Auto-Typing\n- `autotyping off`: Disable Auto-Typing";
     }

@@ -1,4 +1,5 @@
 import config from '../../config.cjs';
+import { setOwnerToolFromCommand } from '../assistant/ownerTools.js';
 
 // Main command function
 const anticallcommand = async (m, Matrix) => {
@@ -13,11 +14,9 @@ const text = m.body.slice(prefix.length + cmd.length).trim();
     let responseMessage;
 
     if (text === 'on') {
-      config.REJECT_CALL = true;
-      responseMessage = "Anti-Call has been enabled.";
+      responseMessage = await setOwnerToolFromCommand('reject_calls', true, "Anti-Call has been enabled.");
     } else if (text === 'off') {
-      config.REJECT_CALL = false;
-      responseMessage = "Anti-Call has been disabled.";
+      responseMessage = await setOwnerToolFromCommand('reject_calls', false, "Anti-Call has been disabled.");
     } else {
       responseMessage = "Usage:\n- `anticall on`: Enable Anti-Call\n- `anticall off`: Disable Anti-Call";
     }

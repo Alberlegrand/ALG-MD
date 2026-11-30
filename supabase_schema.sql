@@ -48,3 +48,14 @@ CREATE TABLE IF NOT EXISTS reminders (
 );
 
 CREATE INDEX IF NOT EXISTS idx_reminders_target ON reminders (target_time, completed);
+
+-- 5. Réglages des outils propriétaires (par instance de bot)
+CREATE TABLE IF NOT EXISTS owner_tool_settings (
+    instance_id TEXT NOT NULL,
+    tool_id TEXT NOT NULL,
+    enabled BOOLEAN NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    PRIMARY KEY (instance_id, tool_id)
+);
+
+ALTER TABLE owner_tool_settings ENABLE ROW LEVEL SECURITY;

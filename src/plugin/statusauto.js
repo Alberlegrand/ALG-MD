@@ -5,9 +5,9 @@ import {
     getDailyStatusTimezone,
     getStatusPublisherState,
     publishStatusNow,
-    removeScheduledStatus,
-    setStatusPublishingEnabled
+    removeScheduledStatus
 } from '../assistant/statusPublisher.js';
+import { setOwnerToolFromCommand } from '../assistant/ownerTools.js';
 
 const helpText = prefix => [
     `📲 *Statuts automatiques*`,
@@ -67,10 +67,15 @@ async function statusAutoCommand(m, sock) {
         }
 
         if (action === 'on' || action === 'off') {
-            setStatusPublishingEnabled(action === 'on');
-            await m.reply(action === 'on'
-                ? '✅ La publication quotidienne des statuts est activée.'
-                : '⏸️ La publication quotidienne des statuts est désactivée.');
+            const enabled = action === 'on';
+            const response = await setOwnerToolFromCommand(
+                'scheduled_statuses',
+                enabled,
+                enabled
+                    ? '✅ La publication quotidienne des statuts est activée.'
+                    : '⏸️ La publication quotidienne des statuts est désactivée.'
+            );
+            await m.reply(response);
             return;
         }
 

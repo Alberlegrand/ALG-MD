@@ -17,6 +17,7 @@ import { setupWebDashboard } from './src/assistant/webDashboard.js';
 import { sendWelcomeMessage } from './src/assistant/interactive.js';
 import sessionManager from './src/assistant/sessionManager.js';
 import { initStatusPublisher, trackKnownStatusContacts } from './src/assistant/statusPublisher.js';
+import { loadOwnerToolSettings } from './src/assistant/ownerTools.js';
 import { fileURLToPath } from 'url';
 import express from 'express';
 import pino from 'pino';
@@ -676,7 +677,17 @@ const botContext = {
 
 setupWebDashboard(app, botContext);
 
-init();
+async function startApplication() {
+    try {
+        await loadOwnerToolSettings();
+        console.log('⚙️ Réglages propriétaires chargés depuis Supabase.');
+    } catch (error) {
+        console.error('Impossible de charger les réglages propriétaires depuis Supabase:', error.message || error);
+    }
+    await init();
+}
+
+startApplication();
 
 function startServer(portToTry) {
     const server = app.listen(portToTry, () => {

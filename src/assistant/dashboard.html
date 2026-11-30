@@ -38,6 +38,7 @@
         .shell[data-connected="false"] .metric-grid,
         .shell[data-connected="false"] .content-grid,
         .shell[data-connected="false"] .actions-panel,
+        .shell[data-connected="false"] .owner-tools-panel,
         .shell[data-connected="false"] .footer { display: none; }
         .shell[data-connected="false"] .main { max-width: 930px; margin: 0 auto; padding: 46px 24px; }
         .login-header { display: none; align-items: center; gap: 14px; margin-bottom: 24px; }
@@ -140,6 +141,22 @@
         .action-card h3 { font-size: 12px; margin: 0 0 5px; }
         .action-card p { color: var(--muted); font-size: 10px; min-height: 31px; margin: 0 0 13px; }
         .action-card .button { width: 100%; }
+        .owner-tools-panel { margin-bottom: 19px; }
+        .owner-tools-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .owner-tool-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .owner-tool-group h3 { grid-column: 1 / -1; color: #aeb9c2; font-size: 11px; letter-spacing: .3px; margin: 4px 0 0; }
+        .owner-tool-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 14px; border: 1px solid #24313a; border-radius: 10px; background: #0d141a; }
+        .owner-tool-card h4 { font-size: 12px; margin: 0; }
+        .owner-tool-card p { color: var(--muted); font-size: 10px; margin: 4px 0 0; }
+        .owner-tool-toggle { position: relative; flex: 0 0 42px; height: 24px; }
+        .owner-tool-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+        .owner-tool-switch { display: block; width: 42px; height: 24px; border: 1px solid #3a4853; border-radius: 99px; background: #202b34; transition: .18s ease; }
+        .owner-tool-switch::after { content: ""; display: block; width: 16px; height: 16px; margin: 3px; border-radius: 50%; background: #a7b2bc; transition: .18s ease; }
+        .owner-tool-toggle input:checked + .owner-tool-switch { border-color: #3cb87d; background: rgba(60, 184, 125, .32); }
+        .owner-tool-toggle input:checked + .owner-tool-switch::after { transform: translateX(18px); background: var(--green); }
+        .owner-tool-toggle input:focus-visible + .owner-tool-switch { outline: 2px solid var(--green); outline-offset: 3px; }
+        .owner-tool-toggle input:disabled + .owner-tool-switch { opacity: .5; cursor: wait; }
+        .owner-tools-feedback { color: var(--muted); font-size: 11px; margin: 15px 0 0; }
         .target-field { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 13px; }
         .field label { display: block; color: #aeb9c2; font-size: 10px; font-weight: 700; margin-bottom: 6px; }
         .field input {
@@ -185,6 +202,7 @@
             .metric { min-height: 100px; padding: 13px; }
             .metric-value { font-size: 18px; }
             .content-grid, .pairing-grid { grid-template-columns: 1fr; }
+            .owner-tool-group { grid-template-columns: 1fr; }
             .actions-grid { grid-template-columns: 1fr; }
             .action-card p { min-height: auto; }
             .target-field { grid-template-columns: 1fr; }
@@ -205,6 +223,7 @@
                 <a class="active" href="#overview"><span class="nav-icon">◈</span> Vue d’ensemble</a>
                 <a href="#whatsapp"><span class="nav-icon">◉</span> WhatsApp</a>
                 <a href="#tools"><span class="nav-icon">⌘</span> Actions rapides</a>
+                <a href="#owner-tools"><span class="nav-icon">⚙</span> Outils propriétaire</a>
                 <a href="#pairing"><span class="nav-icon">⤴</span> Connexion</a>
             </nav>
             <div class="sidebar-bottom">
@@ -308,6 +327,15 @@
                 <p id="action-feedback" class="panel-sub" role="status" aria-live="polite"></p>
             </section>
 
+            <section id="owner-tools" class="panel owner-tools-panel">
+                <div class="panel-head">
+                    <div><h2>Outils propriétaire</h2><p class="panel-sub">Automatismes et commandes Owner Menu, enregistrés dans Supabase</p></div>
+                    <button id="refresh-owner-tools" class="button" type="button">↻ Actualiser</button>
+                </div>
+                <div id="owner-tools-list" class="owner-tools-list" aria-live="polite"></div>
+                <p id="owner-tools-feedback" class="owner-tools-feedback" role="status" aria-live="polite">Chargement des réglages propriétaires…</p>
+            </section>
+
             <section id="pairing" class="pairing-grid">
                 <article class="panel">
                     <div class="panel-head"><div><h2>Lier un compte WhatsApp</h2><p class="panel-sub">Saisis le numéro avec son indicatif international.</p></div></div>
@@ -375,6 +403,89 @@
             const data = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(data.error || 'La requête a échoué (' + response.status + ').');
             return data;
+        }
+
+        function renderOwnerTools(tools) {
+            if (!Array.isArray(tools)) throw new Error('Réponse invalide pour les réglages propriétaires.');
+            const list = byId('owner-tools-list');
+            list.replaceChildren();
+
+            const groups = new Map();
+            tools.forEach(tool => {
+                if (!groups.has(tool.group)) groups.set(tool.group, []);
+                groups.get(tool.group).push(tool);
+            });
+
+            groups.forEach((groupTools, groupName) => {
+                const group = document.createElement('div');
+                group.className = 'owner-tool-group';
+                const heading = document.createElement('h3');
+                heading.textContent = groupName;
+                group.appendChild(heading);
+
+                groupTools.forEach(tool => {
+                    const card = document.createElement('article');
+                    card.className = 'owner-tool-card';
+                    const copy = document.createElement('div');
+                    const title = document.createElement('h4');
+                    title.textContent = tool.name;
+                    const description = document.createElement('p');
+                    description.textContent = tool.description;
+                    copy.append(title, description);
+
+                    const label = document.createElement('label');
+                    label.className = 'owner-tool-toggle';
+                    const toggle = document.createElement('input');
+                    toggle.type = 'checkbox';
+                    toggle.checked = Boolean(tool.enabled);
+                    toggle.setAttribute('role', 'switch');
+                    toggle.setAttribute('aria-label', tool.name);
+                    const switchTrack = document.createElement('span');
+                    switchTrack.className = 'owner-tool-switch';
+                    label.append(toggle, switchTrack);
+                    toggle.addEventListener('change', () => updateOwnerTool(tool, toggle));
+                    card.append(copy, label);
+                    group.appendChild(card);
+                });
+
+                list.appendChild(group);
+            });
+        }
+
+        async function loadOwnerTools() {
+            const feedback = byId('owner-tools-feedback');
+            feedback.textContent = 'Chargement des réglages propriétaires…';
+            try {
+                const data = await apiRequest('/api/owner-tools');
+                renderOwnerTools(data.tools);
+                feedback.textContent = 'Les réglages sont synchronisés avec Supabase.';
+            } catch (error) {
+                feedback.textContent = 'Impossible de charger les réglages : ' + error.message;
+                console.error('Erreur de chargement des outils propriétaires:', error);
+            }
+        }
+
+        async function updateOwnerTool(tool, toggle) {
+            const requestedValue = toggle.checked;
+            const feedback = byId('owner-tools-feedback');
+            toggle.disabled = true;
+            feedback.textContent = 'Enregistrement de « ' + tool.name + ' » dans Supabase…';
+            try {
+                const data = await apiRequest('/api/owner-tools/' + encodeURIComponent(tool.id), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: requestedValue })
+                });
+                toggle.checked = data.tool.enabled;
+                feedback.textContent = 'Réglage « ' + tool.name + ' » enregistré dans Supabase.';
+            } catch (error) {
+                toggle.checked = !requestedValue;
+                feedback.textContent = 'Échec de l’enregistrement de « ' + tool.name + ' » : ' + error.message;
+                showToast(error.message, true);
+                console.error('Erreur de mise à jour de l’outil propriétaire ' + tool.id + ':', error);
+            } finally {
+                toggle.disabled = false;
+            }
         }
 
         async function fetchStatus() {
@@ -503,6 +614,7 @@
         }
 
         byId('refresh-button').addEventListener('click', fetchStatus);
+        byId('refresh-owner-tools').addEventListener('click', loadOwnerTools);
         byId('pair-button').addEventListener('click', generatePairCode);
         byId('restart-button').addEventListener('click', restartConnection);
         byId('copy-button').addEventListener('click', async () => {
@@ -525,6 +637,7 @@
         });
 
         fetchStatus();
+        loadOwnerTools();
         setInterval(fetchStatus, 5000);
     </script>
 </body>

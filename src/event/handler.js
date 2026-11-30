@@ -11,6 +11,7 @@ import groupBuffer from '../assistant/groupBuffer.js';
 import conversationObserver from '../assistant/conversationObserver.js';
 import learner from '../assistant/learner.js';
 import { sendMainMenu } from '../assistant/interactive.js';
+import { isOwnerPluginEnabled } from '../assistant/ownerTools.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -182,6 +183,7 @@ Dans un groupe, mentionnez le bot pour lui parler. Les commandes de gestion sont
         if (hasPrefix) {
             const plugins = await loadPlugins();
             for (const { execute, file } of plugins) {
+                if (!isOwnerPluginEnabled(file)) continue;
                 try {
                     await execute(m, sock);
                 } catch (err) {

@@ -1,4 +1,5 @@
 import config from '../../config.cjs';
+import { setOwnerToolFromCommand } from '../assistant/ownerTools.js';
 
 const autorecordingCommand = async (m, Matrix) => {
   const botNumber = await Matrix.decodeJid(Matrix.user.id);
@@ -12,11 +13,9 @@ const text = m.body.slice(prefix.length + cmd.length).trim();
     let responseMessage;
 
     if (text === 'on') {
-      config.AUTO_RECORDING = true;
-      responseMessage = "Auto-Recording has been enabled.";
+      responseMessage = await setOwnerToolFromCommand('auto_recording', true, "Auto-Recording has been enabled.");
     } else if (text === 'off') {
-      config.AUTO_RECORDING = false;
-      responseMessage = "Auto-Recording has been disabled.";
+      responseMessage = await setOwnerToolFromCommand('auto_recording', false, "Auto-Recording has been disabled.");
     } else {
       responseMessage = "Usage:\n- `autorecording on`: Enable Auto-Recording\n- `autorecording off`: Disable Auto-Recording";
     }
