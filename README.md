@@ -94,6 +94,7 @@ README.MD FILE DONT COPY </p>
 Configurez les variables suivantes dans l’environnement du bot :
 
 - `DASHBOARD_PASSWORD` : mot de passe obligatoire pour accéder au dashboard et à toutes ses API. À l’invite HTTP, utilisez le nom d’utilisateur `owner`.
+- `LOG_LEVEL` : niveau de logs; la valeur par défaut `error` masque les logs courants dans la console et conserve les erreurs. Utilisez `info` pour réactiver les logs habituels.
 - `SUPABASE_URL` et `SUPABASE_SECRET_KEY` : accès serveur Supabase requis pour charger et enregistrer les réglages propriétaires. N’utilisez pas une clé publique/anon pour cette table.
 
 Exécutez le fichier `supabase_schema.sql` dans l’éditeur SQL Supabase avant le premier démarrage afin de créer `owner_tool_settings`. La table a RLS activé sans politique publique; utilisez une clé serveur gardée secrète. Sans ces réglages, le bot peut démarrer avec sa configuration locale, mais les outils du dashboard signaleront l’erreur et ne confirmeront aucun changement non enregistré. Utilisez HTTPS si le dashboard est accessible depuis un réseau distant.

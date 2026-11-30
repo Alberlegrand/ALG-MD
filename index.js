@@ -18,6 +18,7 @@ import { sendWelcomeMessage } from './src/assistant/interactive.js';
 import sessionManager from './src/assistant/sessionManager.js';
 import { initStatusPublisher, trackKnownStatusContacts } from './src/assistant/statusPublisher.js';
 import { loadOwnerToolSettings } from './src/assistant/ownerTools.js';
+import { configureConsoleLogging } from './src/assistant/consoleLogging.js';
 import { fileURLToPath } from 'url';
 import express from 'express';
 import pino from 'pino';
@@ -53,13 +54,13 @@ let useQR = true;
 let initialConnection = true;
 const PORT = process.env.PORT || 3000;
 
-const isDevelopment = (process.env.NODE_ENV || 'development').toLowerCase() === 'development';
+const logLevel = configureConsoleLogging(config.LOG_LEVEL || 'error');
 const MAIN_LOGGER = pino({
-    level: isDevelopment ? 'trace' : 'info',
+    level: logLevel,
     timestamp: () => `,"time":"${new Date().toJSON()}"`
 });
 const logger = MAIN_LOGGER.child({});
-logger.level = isDevelopment ? 'trace' : 'info';
+logger.level = logLevel;
 
 const msgRetryCounterCache = new NodeCache();
 const sentMessagesCache = new NodeCache({ stdTTL: 3600, checkperiod: 120 });
