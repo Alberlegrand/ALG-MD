@@ -10,11 +10,73 @@ const mediaDirectory = path.join(dataDirectory, 'status-media');
 const stateFile = path.join(dataDirectory, 'status-publisher.json');
 const timezone = 'America/Port-au-Prince';
 const ownStatusJid = 'status@broadcast';
+const BATCH_SIZE = 15;
+const DEFAULT_COUNTRY_CODE = '509';
 
 let state;
 let activeSocket;
 const jobs = new Map();
 const runningPosts = new Set();
+
+export function formatAnyNumberToJid(input) {
+    if (!input) return null;
+    const raw = typeof input === 'string' ? input.trim() : (input.id || input.jid || '').trim();
+    if (!raw) return null;
+
+    if (raw.endsWith('@g.us') || raw.endsWith('@broadcast') || raw.endsWith('@newsletter') || raw.endsWith('@lid')) {
+        return null;
+    }
+
+    if (raw.endsWith('@s.whatsapp.net')) {
+        const normalized = jidNormalizedUser(raw);
+        return /^\d{7,15}@s\.whatsapp\.net$/.test(normalized) ? normalized : null;
+    }
+
+    let digits = raw.replace(/\D/g, '');
+    if (!digits) return null;
+
+    if (digits.startsWith('00')) {
+        digits = digits.slice(2);
+    }
+
+    if (digits.length === 8 && DEFAULT_COUNTRY_CODE) {
+        digits = `${DEFAULT_COUNTRY_CODE}${digits}`;
+    }
+
+    if (digits.length < 7 || digits.length > 15) {
+        return null;
+    }
+
+    return `${digits}@s.whatsapp.net`;
+}
+
+async function resolveToDirectJid(sock, input) {
+    if (!input) return null;
+    const raw = typeof input === 'string' ? input.trim() : (input.id || input.jid || '').trim();
+    if (!raw) return null;
+
+    // Résolution des identifiants @lid en vrais numéros @s.whatsapp.net
+    if (raw.endsWith('@lid')) {
+        try {
+            const mappedPn = await sock?.signalRepository?.lidMapping?.getPNForLID?.(raw);
+            if (mappedPn) {
+                return formatAnyNumberToJid(mappedPn);
+            }
+        } catch {
+            return null;
+        }
+        return null;
+    }
+
+    return formatAnyNumberToJid(raw);
+}
+
+function persistState() {
+    fs.mkdirSync(dataDirectory, { recursive: true });
+    const temporaryFile = `${stateFile}.tmp`;
+    fs.writeFileSync(temporaryFile, JSON.stringify(state, null, 2), 'utf8');
+    fs.renameSync(temporaryFile, stateFile);
+}
 
 function ensureState() {
     if (state) return state;
@@ -37,10 +99,25 @@ function ensureState() {
         throw new Error('Le fichier de programmation des statuts est invalide.');
     }
 
+    // On conserve temporairement les @lid pour pouvoir les convertir dès que sock est connecté
+    const normalizedContacts = Array.from(
+        new Set(
+            stored.contacts
+                .map(contact => {
+                    if (typeof contact !== 'string') return null;
+                    if (contact.endsWith('@lid')) return contact;
+                    return formatAnyNumberToJid(contact);
+                })
+                .filter(Boolean)
+        )
+    );
+
+    const changed = normalizedContacts.length !== stored.contacts.length;
+
     state = {
         enabled: stored.enabled,
         nextId: stored.nextId,
-        contacts: stored.contacts.filter(contact => typeof contact === 'string'),
+        contacts: normalizedContacts,
         posts: stored.posts.filter(post =>
             post &&
             Number.isInteger(post.id) &&
@@ -50,44 +127,53 @@ function ensureState() {
             (post.type === 'text' || (typeof post.mediaFile === 'string' && path.basename(post.mediaFile) === post.mediaFile))
         )
     };
+
+    if (changed) persistState();
     return state;
 }
 
-function persistState() {
-    fs.mkdirSync(dataDirectory, { recursive: true });
-    const temporaryFile = `${stateFile}.tmp`;
-    fs.writeFileSync(temporaryFile, JSON.stringify(state, null, 2), 'utf8');
-    fs.renameSync(temporaryFile, stateFile);
-}
+/**
+ * Convertit tous les contacts en attente (y compris les @lid) en JIDs @s.whatsapp.net valides
+ */
+export async function syncAndNormalizeAllContacts(sock = activeSocket) {
+    const current = ensureState();
+    if (!sock) return current.contacts;
 
-function normalizeContact(value, ownJid) {
-    const jid = typeof value === 'string' ? value : value?.id || value?.jid;
-    if (typeof jid !== 'string' || !jid.includes('@')) return null;
+    const ownJid = sock.user?.id ? jidNormalizedUser(sock.user.id) : '';
+    const resolvedSet = new Set();
+    let changed = false;
 
-    const normalized = jidNormalizedUser(jid);
-    if (
-        !normalized ||
-        normalized === ownJid ||
-        normalized.endsWith('@g.us') ||
-        normalized.endsWith('@broadcast') ||
-        normalized.endsWith('@newsletter') ||
-        normalized === ownStatusJid
-    ) {
-        return null;
+    for (const rawContact of current.contacts) {
+        const directJid = await resolveToDirectJid(sock, rawContact);
+        if (directJid && directJid !== ownJid) {
+            resolvedSet.add(directJid);
+            if (directJid !== rawContact) changed = true;
+        } else {
+            changed = true;
+        }
     }
 
-    if (!normalized.endsWith('@s.whatsapp.net') && !normalized.endsWith('@lid')) return null;
-    return normalized;
+    const updatedList = Array.from(resolvedSet);
+    if (changed || updatedList.length !== current.contacts.length) {
+        current.contacts = updatedList;
+        persistState();
+    }
+
+    return current.contacts;
 }
 
-export function trackKnownStatusContacts(values, sock) {
+export async function trackKnownStatusContacts(values, sock) {
     const current = ensureState();
-    const ownJid = sock.user?.id ? jidNormalizedUser(sock.user.id) : '';
+    const activeSock = sock || activeSocket;
+    const ownJid = activeSock?.user?.id ? jidNormalizedUser(activeSock.user.id) : '';
     let changed = false;
 
     for (const value of values) {
-        const contact = normalizeContact(value, ownJid);
-        if (contact && !current.contacts.includes(contact)) {
+        const contact = activeSock
+            ? await resolveToDirectJid(activeSock, value)
+            : formatAnyNumberToJid(value);
+
+        if (contact && contact !== ownJid && !current.contacts.includes(contact)) {
             current.contacts.push(contact);
             changed = true;
         }
@@ -105,15 +191,45 @@ function scheduleExpression(time) {
     return `${minute} ${hour} * * *`;
 }
 
+const MAX_STATUS_RECIPIENTS = 250;
+
+function chunkArray(items, size = BATCH_SIZE) {
+    const chunks = [];
+    for (let i = 0; i < items.length; i += size) {
+        chunks.push(items.slice(i, i + size));
+    }
+    return chunks;
+}
+
+async function sendStatusInBatches(sock, message, recipients, isText = false) {
+    const ownJid = (await resolveToDirectJid(sock, sock.user?.id)) || sock.decodeJid?.(sock.user?.id);
+    if (!ownJid) {
+        throw new Error('Impossible de valider le numéro WhatsApp du bot pour l’inclure dans le statut.');
+    }
+
+    // Le statut WhatsApp doit être publié en UN SEUL message avec la liste des destinataires autorisés (statusJidList).
+    // Une boucle de multi-messages créerait autant de statuts dupliqués et provoquerait un bannissement / timeout du socket.
+    const allUnique = Array.from(new Set([ownJid, ...recipients])).filter(Boolean);
+    const targetRecipients = allUnique.slice(0, MAX_STATUS_RECIPIENTS);
+
+    const options = {
+        broadcast: true,
+        statusJidList: targetRecipients,
+        ...(isText ? { backgroundColor: '#1E293B', font: 1 } : {})
+    };
+
+    const result = await sock.sendMessage(ownStatusJid, message, options);
+    return { result, deliveredCount: targetRecipients.length };
+}
+
 async function publishPost(post) {
     if (!activeSocket || !state?.enabled || runningPosts.has(post.id)) return;
     runningPosts.add(post.id);
 
     try {
-        const ownJid = activeSocket.user?.id ? jidNormalizedUser(activeSocket.user.id) : '';
-        const recipients = state.contacts.filter(contact => normalizeContact(contact, ownJid));
+        const recipients = await syncAndNormalizeAllContacts(activeSocket);
         if (!recipients.length) {
-            throw new Error('Aucun contact connu pour recevoir le statut. Le bot doit d’abord avoir des conversations ou synchroniser ses contacts.');
+            throw new Error('Aucun contact connu pour recevoir le statut.');
         }
 
         let content;
@@ -130,11 +246,13 @@ async function publishPost(post) {
                 : { video: media, caption: post.content || undefined };
         }
 
-        await activeSocket.sendMessage(ownStatusJid, content, {
-            broadcast: true,
-            statusJidList: recipients
-        });
-        console.log(`✅ Statut ${post.type} #${post.id} publié à ${post.time} (${timezone}).`);
+        const { deliveredCount } = await sendStatusInBatches(
+            activeSocket,
+            content,
+            recipients,
+            post.type === 'text'
+        );
+        console.log(`✅ Statut ${post.type} #${post.id} publié à ${post.time} (${timezone}) pour ${deliveredCount} contact(s).`);
     } catch (error) {
         console.error(`❌ Échec de publication du statut #${post.id}:`, error);
     } finally {
@@ -143,7 +261,7 @@ async function publishPost(post) {
 }
 
 export async function publishStatusNow({ type, content = '', mediaMessage, mediaType, recipientJid }) {
-    const current = ensureState();
+    ensureState();
     if (!activeSocket) {
         throw new Error('Le bot WhatsApp n’est pas connecté.');
     }
@@ -154,15 +272,21 @@ export async function publishStatusNow({ type, content = '', mediaMessage, media
         throw new Error('Le texte du statut ne peut pas être vide.');
     }
 
-    const ownJid = activeSocket.user?.id ? jidNormalizedUser(activeSocket.user.id) : '';
-    const recipients = recipientJid
-        ? [normalizeContact(recipientJid, ownJid)].filter(Boolean)
-        : current.contacts.filter(contact => normalizeContact(contact, ownJid));
-    if (!recipients.length) {
-        if (recipientJid) {
-            throw new Error('Le numéro fourni n’est pas un JID WhatsApp direct valide, ou correspond au compte du bot.');
+    let recipients = [];
+
+    if (recipientJid) {
+        const resolved = await resolveToDirectJid(activeSocket, recipientJid);
+        if (!resolved) {
+            throw new Error(`Le numéro "${recipientJid}" n’est pas un numéro WhatsApp valide.`);
         }
-        throw new Error('Aucun contact connu pour recevoir le statut. Le bot doit d’abord avoir des conversations ou synchroniser ses contacts.');
+        recipients = [resolved];
+    } else {
+        // Convertit et nettoie automatiquement toute la liste des contacts avant l'envoi global
+        recipients = await syncAndNormalizeAllContacts(activeSocket);
+    }
+
+    if (!recipients.length) {
+        throw new Error('Aucun contact valide trouvé pour recevoir le statut. Envoyez ou recevez au moins un message privé d’abord.');
     }
 
     let message;
@@ -193,19 +317,25 @@ export async function publishStatusNow({ type, content = '', mediaMessage, media
     }
 
     let result;
+    let deliveredCount = 0;
     try {
-        result = await activeSocket.sendMessage(ownStatusJid, message, {
-            broadcast: true,
-            statusJidList: recipients
-        });
+        const sent = await sendStatusInBatches(
+            activeSocket,
+            message,
+            recipients,
+            type === 'text'
+        );
+        result = sent.result;
+        deliveredCount = sent.deliveredCount;
     } catch (error) {
         if (error?.message === 'Timed Out' || /timed out/i.test(error?.message || '')) {
-            throw new Error(`WhatsApp n’a pas répondu pendant la résolution/envoi aux ${recipients.length} destinataire(s). Aucun succès de publication n’a été confirmé. ${recipientJid ? 'Vérifiez la connexion Baileys et les clés de session.' : 'Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.'}`);
+            throw new Error(`WhatsApp n’a pas répondu pendant l’envoi aux ${recipients.length} destinataire(s).`);
         }
         throw error;
     }
-    console.log(`✅ Statut ${type} publié immédiatement (${recipients.length} contact(s) ciblé(s)).`);
-    return result;
+
+    console.log(`✅ Statut ${type} publié immédiatement (${deliveredCount} contact(s) ciblé(s)).`);
+    return { result, count: deliveredCount };
 }
 
 function refreshJobs() {
@@ -220,11 +350,12 @@ function refreshJobs() {
     }
 }
 
-export function initStatusPublisher(sock) {
+export async function initStatusPublisher(sock) {
     ensureState();
     activeSocket = sock;
+    await syncAndNormalizeAllContacts(sock);
     refreshJobs();
-    console.log(`📲 Programmation des statuts chargée (${state.posts.length} statut(s), ${state.contacts.length} contact(s) connus).`);
+    console.log(`📲 Programmation des statuts chargée (${state.posts.length} statut(s), ${state.contacts.length} contact(s) valides).`);
 }
 
 export function getStatusPublisherState() {
@@ -245,9 +376,13 @@ export function setStatusPublishingEnabled(enabled) {
 
 export async function addScheduledStatus({ time, type, content, mediaMessage, mediaType }) {
     const current = ensureState();
-    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
-    if (!match || !cron.validate(scheduleExpression(time))) {
-        throw new Error('Heure invalide. Utilisez le format 24 h HH:MM, par exemple 08:30.');
+    const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec((time || '').trim());
+    if (!match) {
+        throw new Error('Heure invalide. Utilisez le format 24 h HH:MM (ex: 08:30 ou 1:15).');
+    }
+    const normalizedTime = formatTime(Number(match[1]), Number(match[2]));
+    if (!cron.validate(scheduleExpression(normalizedTime))) {
+        throw new Error('Heure invalide. Utilisez le format 24 h HH:MM (ex: 08:30 ou 1:15).');
     }
     if (!['text', 'image', 'video'].includes(type)) {
         throw new Error('Type de statut invalide. Choisissez text, image ou video.');
@@ -282,7 +417,7 @@ export async function addScheduledStatus({ time, type, content, mediaMessage, me
 
     const post = {
         id: current.nextId++,
-        time: formatTime(Number(match[1]), Number(match[2])),
+        time: normalizedTime,
         type,
         content: content.trim(),
         ...(mediaFile ? { mediaFile } : {})

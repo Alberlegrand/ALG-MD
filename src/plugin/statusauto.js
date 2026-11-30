@@ -1,4 +1,5 @@
 import config from '../../config.cjs';
+import { isBotOwner } from './addstatus.js';
 import {
     addScheduledStatus,
     getDailyStatusTimezone,
@@ -49,9 +50,7 @@ async function statusAutoCommand(m, sock) {
     const command = body.slice(prefix.length).split(/\s+/, 1)[0].toLowerCase();
     if (command !== 'statusauto') return;
 
-    const botJid = sock.decodeJid(sock.user?.id || '');
-    const ownerJid = `${(config.OWNER_NUMBER || '').replace(/\D/g, '')}@s.whatsapp.net`;
-    const isOwner = Boolean(m.key?.fromMe || m.isSelf || m.sender === botJid || (config.OWNER_NUMBER && m.sender === ownerJid));
+    const isOwner = await isBotOwner(m, sock);
     if (!isOwner) {
         await m.reply('❌ Cette commande est réservée au propriétaire du bot.');
         return;
@@ -121,22 +120,24 @@ async function statusAutoCommand(m, sock) {
             const [, requestedType, content = ''] = match;
             const type = requestedType.toLowerCase();
             const media = type === 'text' ? null : getMedia(m);
-            await publishStatusNow({
+            const { count } = await publishStatusNow({
                 type,
                 content,
                 mediaMessage: media?.message,
                 mediaType: media?.type,
                 recipientJid
             });
-            await m.reply(`✅ Statut ${type} publié maintenant.`);
+            await m.reply(recipientJid
+                ? `✅ Statut ${type} publié maintenant vers ${recipientJid.split('@')[0]}.`
+                : `✅ Statut ${type} publié maintenant sur WhatsApp (${count} contact(s) ciblé(s)).`);
             return;
         }
 
         if (action === 'add') {
             const addArgs = args.slice(subcommand.length).trim();
-            const match = /^(\d{2}:\d{2})\s+(text|image|video)\b(?:\s+([\s\S]*))?$/i.exec(addArgs);
+            const match = /^(\d{1,2}:\d{2})\s+(text|image|video)\b(?:\s+([\s\S]*))?$/i.exec(addArgs);
             if (!match) {
-                await m.reply(`Utilisation :\n${prefix}statusauto add 08:30 text Bonjour !\nRépondez à une image/vidéo avec ${prefix}statusauto add 08:30 image|video [légende]`);
+                await m.reply(`Utilisation :\n${prefix}statusauto add 08:30 text Bonjour !\n${prefix}statusauto add 1:15 text Bonjour !\nRépondez à une image/vidéo avec ${prefix}statusauto add 08:30 image|video [légende]`);
                 return;
             }
 

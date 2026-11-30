@@ -3,7 +3,7 @@
     "jid": "241248464052424@lid",
     "name": "Mr Alberno",
     "isGroup": false,
-    "lastActive": 1795932520313,
+    "lastActive": 1796065650049,
     "messages": [
       {
         "sender": "241248464052424@lid",
@@ -156,6 +156,78 @@
         "fromMe": true,
         "time": "29/11 01:08",
         "timestamp": 1795932520313
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 06:44",
+        "timestamp": 1796039095201
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 06:51",
+        "timestamp": 1796039507276
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040639085
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040639113
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040898226
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 13:23",
+        "timestamp": 1796063020263
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 13:23",
+        "timestamp": 1796063031243
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 14:07",
+        "timestamp": 1796065632727
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "https://www.facebook.com/share/v/1HVKm5w4Hf/",
+        "fromMe": true,
+        "time": "30/11 14:07",
+        "timestamp": 1796065650049
       }
     ]
   },
@@ -163,399 +235,807 @@
     "jid": "204355282157687@lid",
     "name": "Berny",
     "isGroup": false,
-    "lastActive": 1796037983316,
+    "lastActive": 1796066523542,
     "messages": [
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto add 1:10 text Hello",
-        "fromMe": true,
-        "time": "29/11 01:09",
-        "timestamp": 1795932555475
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto list",
-        "fromMe": true,
-        "time": "29/11 01:30",
-        "timestamp": 1795933842481
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "📲 *Statuts automatiques : actifs*\nFuseau : America/Port-au-Prince\nContacts connus : 2\nAucun statut programmé.",
-        "fromMe": true,
-        "time": "29/11 01:30",
-        "timestamp": 1795933843310
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto add 01:32 text Bonjour!",
-        "fromMe": true,
-        "time": "29/11 01:31",
-        "timestamp": 1795933862993
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "✅ Statut text programmé chaque jour à *01:32* (America/Port-au-Prince). ID : *#1*.",
-        "fromMe": true,
-        "time": "29/11 01:31",
-        "timestamp": 1795933863686
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ". status list",
-        "fromMe": true,
-        "time": "29/11 01:31",
-        "timestamp": 1795933875818
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto list",
-        "fromMe": true,
-        "time": "29/11 01:31",
-        "timestamp": 1795933887621
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "📲 *Statuts automatiques : actifs*\nFuseau : America/Port-au-Prince\nContacts connus : 2\n• *#1* — 01:32 — text — Bonjour!",
-        "fromMe": true,
-        "time": "29/11 01:31",
-        "timestamp": 1795933888222
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto remove #1",
-        "fromMe": true,
-        "time": "29/11 01:33",
-        "timestamp": 1795934020883
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "Utilisation : .statusauto remove <ID>",
-        "fromMe": true,
-        "time": "29/11 01:33",
-        "timestamp": 1795934021857
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto remove 1",
-        "fromMe": true,
-        "time": "29/11 01:34",
-        "timestamp": 1795934040440
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "✅ Le statut programmé #1 a été supprimé.",
-        "fromMe": true,
-        "time": "29/11 01:34",
-        "timestamp": 1795934041387
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "⤵️",
-        "fromMe": true,
-        "time": "30/11 05:02",
-        "timestamp": 1796032970365
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".deepseek faire un résumé de mes discussions de cette semaine",
-        "fromMe": true,
-        "time": "30/11 05:03",
-        "timestamp": 1796033028059
-      },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
         "text": "🧠",
         "fromMe": true,
-        "time": "30/11 05:03",
-        "timestamp": 1796033029009
+        "time": "30/11 06:51",
+        "timestamp": 1796039486842
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
-        "text": "🤖 *ALG Assistant* (deepseek/deepseek-chat)\n\nBien sûr ! Pour te fournir un résumé de tes discussions de cette semaine, j’aurais besoin d’accéder à l’historique de nos échanges. Cependant, en tant qu’IA, je ne conserve pas en mémoire tes conversations passées pour des raisons de confidentialité.  \n\n### Voici comment on peut procéder :  \n1. **Résumé manuel** : Si tu souhaites un récapitulatif, tu peux me donner les points clés ou les sujets abordés cette semaine, et je les synthétiserai pour toi.  \n2. **WhatsApp ALG-MD** : Si le bot a enregistré des données (vérifie sa politique de confidentialité), tu peux lui demander directement un export ou un résumé via une commande dédiée (exemple : *\"Résumé de la semaine\"*).  \n\n### Exemple de demande :  \n*\"Peux-tu me faire un résumé des sujets abordés cette semaine ? Par exemple : conseils en bien-être, actualités, ou nos discussions sur [thème précis].\"*  \n\nJe suis là pour t’accompagner ! 😊  \n\n*(Note : Si tu utilises une version premium d’ALG-MD",
+        "text": ".vision dis moi de quoi que j'ai discuter avec Mr Alberno",
         "fromMe": true,
-        "time": "30/11 05:04",
-        "timestamp": 1796033041738
+        "time": "30/11 06:51",
+        "timestamp": 1796039491833
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
-        "text": "*🧿 Uptime ALG-MD 🪀: 1 jours, 3 heures, 45 minutes, et 22 secondes*",
+        "text": "💭",
         "fromMe": true,
-        "time": "30/11 05:07",
-        "timestamp": 1796033254234
+        "time": "30/11 06:51",
+        "timestamp": 1796039493011
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "🤖 *ALG Assistant* (deepseek/deepseek-chat)\n\n🔍 **Résumé synthétique de vos discussions WhatsApp cette semaine**  \n\n### **1. Échanges avec Mr Alberno (29/11)**  \n- **Demandes d'assistance** : Mr Alberno a sollicité plusieurs fois l'aide d'ALG-MD. Vous lui avez fourni :  \n  - 📚 Le menu des commandes disponibles (ex: `.play`, `.video`, `.sticker`).  \n  - 🧠 Une démonstration de `.deepseek` pour interagir avec l'IA.  \n- **Tentative bloquée** : Il a essayé d'utiliser `.statusauto` (commande réservée au propriétaire).  \n\n### **2. Tests techniques (30/11)**  \n- **Statuts WhatsApp** : Plusieurs essais infructueux pour publier \"Bonjour !\" via :  \n  - `.addstatus` et `.statusauto` (échecs d'envoi aux 56 destinataires).  \n  - Solution testée : Isoler l'audience avec `--to 50944727644` (sans succès).  \n\n### **3. Auto-requêtes (30/11)**  \n- **Résumé des discussions** : Vous avez utilisé `.deepseek` pour générer un récapitulatif de vos échanges (similaire à ce résumé).  \n\n---  \n**À noter** : Aucun",
+        "fromMe": true,
+        "time": "30/11 06:51",
+        "timestamp": 1796039496496
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\"",
+        "fromMe": true,
+        "time": "30/11 06:51",
+        "timestamp": 1796039496984
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 06:51",
+        "timestamp": 1796039502497
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "fromMe": true,
+        "time": "30/11 06:51",
+        "timestamp": 1796039509114
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "fromMe": true,
+        "time": "30/11 06:51",
+        "timestamp": 1796039515462
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "fromMe": true,
+        "time": "30/11 06:52",
+        "timestamp": 1796039520512
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "fromMe": true,
+        "time": "30/11 06:52",
+        "timestamp": 1796039525754
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "fromMe": true,
+        "time": "30/11 06:52",
+        "timestamp": 1796039530332
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ Échec de publication du statut : WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "fromMe": true,
+        "time": "30/11 06:52",
+        "timestamp": 1796039537866
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "fromMe": true,
+        "time": "30/11 06:52",
+        "timestamp": 1796039542452
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ Échec de publication du statut : WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "fromMe": true,
+        "time": "30/11 06:52",
+        "timestamp": 1796039559207
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to owner",
+        "fromMe": true,
+        "time": "30/11 06:56",
+        "timestamp": 1796039796467
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ Échec de publication du statut : Le numéro fourni n’est pas un JID WhatsApp direct valide, ou correspond au compte du bot.",
+        "fromMe": true,
+        "time": "30/11 06:56",
+        "timestamp": 1796039797348
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
         "text": ".statusauto now text Bonjour !",
         "fromMe": true,
-        "time": "30/11 05:45",
-        "timestamp": 1796035519023
+        "time": "30/11 06:59",
+        "timestamp": 1796039999835
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040004204
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040009324
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
         "text": "⤵️",
         "fromMe": true,
-        "time": "30/11 05:45",
-        "timestamp": 1796035524599
+        "time": "30/11 07:00",
+        "timestamp": 1796040015296
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
         "text": ".statusauto now text Bonjour !",
         "fromMe": true,
-        "time": "30/11 05:45",
-        "timestamp": 1796035529080
+        "time": "30/11 07:00",
+        "timestamp": 1796040019820
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 55 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "text": "⤵️",
         "fromMe": true,
-        "time": "30/11 05:46",
-        "timestamp": 1796035580720
+        "time": "30/11 07:00",
+        "timestamp": 1796040025734
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 55 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
+        "text": ".addstatus \"Bonjour ALG\"",
         "fromMe": true,
-        "time": "30/11 05:46",
-        "timestamp": 1796035594623
+        "time": "30/11 07:00",
+        "timestamp": 1796040026222
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040026333
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "✅ Demande de publication du statut transmise à WhatsApp pour les contacts connus.",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040026637
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
         "text": ".statusauto now text Bonjour ! --to 50944727644",
         "fromMe": true,
-        "time": "30/11 05:46",
-        "timestamp": 1796035600457
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "❌ Ce numéro n’est pas enregistré comme contact direct connu du bot. Utilisez un contact déjà enregistré, ou omettez --to pour cibler l’audience connue.",
-        "fromMe": true,
-        "time": "30/11 05:46",
-        "timestamp": 1796035601400
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:15",
-        "timestamp": 1796037330898
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "⤵️",
-        "fromMe": true,
-        "time": "30/11 06:15",
-        "timestamp": 1796037336859
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:15",
-        "timestamp": 1796037343884
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "⤵️",
-        "fromMe": true,
-        "time": "30/11 06:15",
-        "timestamp": 1796037348026
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:15",
-        "timestamp": 1796037352036
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour ! --to 50944727644",
-        "fromMe": true,
-        "time": "30/11 06:15",
-        "timestamp": 1796037359902
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
-        "fromMe": true,
-        "time": "30/11 06:16",
-        "timestamp": 1796037394477
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
-        "fromMe": true,
-        "time": "30/11 06:16",
-        "timestamp": 1796037409873
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
-        "fromMe": true,
-        "time": "30/11 06:16",
-        "timestamp": 1796037412964
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".addstatus Hello",
-        "fromMe": true,
-        "time": "30/11 06:18",
-        "timestamp": 1796037482349
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "⤵️",
-        "fromMe": true,
-        "time": "30/11 06:24",
-        "timestamp": 1796037894573
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:24",
-        "timestamp": 1796037897851
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "⤵️",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037903126
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037907935
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "⤵️",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037913625
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037918442
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037918644
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037919613
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour !",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037919915
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": ".statusauto now text Bonjour ! --to 50944727644",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037924761
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
-        "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037959652
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
-        "fromMe": true,
-        "time": "30/11 06:26",
-        "timestamp": 1796037968511
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
-        "fromMe": true,
-        "time": "30/11 06:26",
-        "timestamp": 1796037979054
-      },
-      {
-        "sender": "50934567827@s.whatsapp.net",
-        "name": "Berny (Moi)",
-        "text": "❌ WhatsApp n’a pas répondu pendant la résolution/envoi aux 56 destinataire(s). Aucun succès de publication n’a été confirmé. Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.",
-        "fromMe": true,
-        "time": "30/11 06:26",
-        "timestamp": 1796037980626
+        "time": "30/11 07:00",
+        "timestamp": 1796040031242
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
         "text": ".addstatus Test",
         "fromMe": true,
-        "time": "30/11 06:26",
-        "timestamp": 1796037983316
+        "time": "30/11 07:00",
+        "timestamp": 1796040036514
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour A !",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040042230
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".deepseek faire un resume de mes discussions pour cette semaine",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040047147
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "🧠",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040047647
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040052727
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".vision dis moi de quoi que j'ai discuter avec Mr Alberno",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040053267
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "💭",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040053751
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\"",
+        "fromMe": true,
+        "time": "30/11 07:00",
+        "timestamp": 1796040058522
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:01",
+        "timestamp": 1796040063181
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to owner",
+        "fromMe": true,
+        "time": "30/11 07:01",
+        "timestamp": 1796040068320
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040557585
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040560143
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "⤵️",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040568507
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040570895
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "⤵️",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040576863
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour ! --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040581816
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus Test",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040587533
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour A !",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040592223
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".deepseek faire un resume de mes discussions pour cette semaine",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040597695
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "🧠",
+        "fromMe": true,
+        "time": "30/11 07:09",
+        "timestamp": 1796040598392
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".vision dis moi de quoi que j'ai discuter avec Mr Alberno",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040602460
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "💭",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040603567
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040604486
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\"",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040608631
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "🤖 *ALG Assistant* (deepseek/deepseek-chat)\n\n🔍 **Résumé de vos discussions WhatsApp cette semaine (dernières 168h)**  \n\n### **1. Discussion avec Mr Alberno (Privé)**\n- **Demandes d'aide** : Mr Alberno a sollicité plusieurs fois l'assistant ALG-MD en utilisant les commandes :  \n  - `Aide` → Vous avez fourni le menu d'aide détaillé.  \n  - `.deepseek Bonjour` → Réponse générée avec un message d'accueil de l'assistant.  \n  - Tentative de commande `.statusauto` (réservée au propriétaire, refusée).  \n- **Points clés** :  \n  - Échange technique autour des fonctionnalités du bot (commandes, erreurs d'accès).  \n  - Pas de sujet personnel ou urgent identifié.  \n\n### **2. Auto-discussions (Notes/Commandes)**  \n- **Tests de statuts WhatsApp** :  \n  - Multiples essais de commandes comme `.statusauto`, `.addstatus` pour publier \"Bonjour !\", \"Test\", etc.  \n  - Certaines commandes ciblées vers un numéro spécifique (`--to 50944727644`).  \n- **Demandes d'analyse** :  \n  - Tentative de résumé des discus",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040613177
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040613718
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040618752
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040620297
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour ALG\"",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040625672
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040626413
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "✅ Demande de publication du statut transmise à WhatsApp pour les contacts connus.",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040626634
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus Test",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040626714
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour A !",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040626771
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".deepseek faire un resume de mes discussions pour cette semaine",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040627261
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "✅ Statut text publié maintenant.",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040627273
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "🧠",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040628627
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".vision dis moi de quoi que j'ai discuter avec Mr Alberno",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040628995
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\"",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040629677
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040629737
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040631024
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "💭",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040632263
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to owner",
+        "fromMe": true,
+        "time": "30/11 07:10",
+        "timestamp": 1796040637006
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040841582
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "✅ Statut text publié maintenant.",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040843590
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "⤵️",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040849126
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040852722
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "⤵️",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040858630
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour ! --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040863166
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040869160
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040869960
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to owner",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040876325
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040884259
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040885146
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour ALG\"",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040888461
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour\" --to owner",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040888493
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus Hello",
+        "fromMe": true,
+        "time": "30/11 07:14",
+        "timestamp": 1796040892777
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "⤵️",
+        "fromMe": true,
+        "time": "30/11 12:59",
+        "timestamp": 1796061583871
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 12:59",
+        "timestamp": 1796061584346
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour ALG\"",
+        "fromMe": true,
+        "time": "30/11 13:00",
+        "timestamp": 1796061626189
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:00",
+        "timestamp": 1796061632936
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour ALG\"",
+        "fromMe": true,
+        "time": "30/11 13:00",
+        "timestamp": 1796061633375
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour ! --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 13:00",
+        "timestamp": 1796061653402
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour ALG\"",
+        "fromMe": true,
+        "time": "30/11 13:22",
+        "timestamp": 1796062928232
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "❌ Échec de publication du statut : Connection Closed",
+        "fromMe": true,
+        "time": "30/11 13:22",
+        "timestamp": 1796062928482
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour ! --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 13:23",
+        "timestamp": 1796063036225
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour ALG\"",
+        "fromMe": true,
+        "time": "30/11 13:23",
+        "timestamp": 1796063036237
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour ALG\"",
+        "fromMe": true,
+        "time": "30/11 13:23",
+        "timestamp": 1796063036247
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus \"Bonjour ALG\"",
+        "fromMe": true,
+        "time": "30/11 14:05",
+        "timestamp": 1796065555378
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour ! --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 14:06",
+        "timestamp": 1796065587041
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour ! --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 14:07",
+        "timestamp": 1796065643022
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour ! --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 14:09",
+        "timestamp": 1796065793379
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Bonjour ! --to 50944727644",
+        "fromMe": true,
+        "time": "30/11 14:09",
+        "timestamp": 1796065798695
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".statusauto now text Alber",
+        "fromMe": true,
+        "time": "30/11 14:20",
+        "timestamp": 1796066415677
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": ".addstatus Alberno",
+        "fromMe": true,
+        "time": "30/11 14:22",
+        "timestamp": 1796066523542
       }
     ]
   },
@@ -563,23 +1043,807 @@
     "jid": "status@broadcast",
     "name": "Berny (Moi)",
     "isGroup": false,
-    "lastActive": 1796037926613,
+    "lastActive": 1796063284544,
     "messages": [
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
         "text": "Bonjour !",
         "fromMe": true,
-        "time": "30/11 06:16",
-        "timestamp": 1796037361449
+        "time": "30/11 13:04",
+        "timestamp": 1796061866343
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:04",
+        "timestamp": 1796061877777
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:04",
+        "timestamp": 1796061890885
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:04",
+        "timestamp": 1796061897228
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:04",
+        "timestamp": 1796061899499
       },
       {
         "sender": "50934567827@s.whatsapp.net",
         "name": "Berny (Moi)",
         "text": "Bonjour !",
         "fromMe": true,
-        "time": "30/11 06:25",
-        "timestamp": 1796037926613
+        "time": "30/11 13:05",
+        "timestamp": 1796061945412
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:07",
+        "timestamp": 1796062047412
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:07",
+        "timestamp": 1796062071762
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:08",
+        "timestamp": 1796062097740
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:08",
+        "timestamp": 1796062113716
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062158191
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062170949
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062172506
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062174530
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062183221
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062185145
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062185678
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062190451
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:09",
+        "timestamp": 1796062192258
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:10",
+        "timestamp": 1796062201094
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:10",
+        "timestamp": 1796062225981
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:10",
+        "timestamp": 1796062231728
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:10",
+        "timestamp": 1796062238429
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:10",
+        "timestamp": 1796062257300
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:10",
+        "timestamp": 1796062259397
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062275172
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062276269
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062277830
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062280883
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062284007
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062284559
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062288936
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062295408
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062301324
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062308212
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062310328
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062310852
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062312597
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:11",
+        "timestamp": 1796062313629
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:12",
+        "timestamp": 1796062321164
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:12",
+        "timestamp": 1796062323356
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:12",
+        "timestamp": 1796062329595
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:12",
+        "timestamp": 1796062335934
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:12",
+        "timestamp": 1796062343898
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:12",
+        "timestamp": 1796062348055
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:12",
+        "timestamp": 1796062352532
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:12",
+        "timestamp": 1796062354881
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour !",
+        "fromMe": true,
+        "time": "30/11 13:23",
+        "timestamp": 1796063038829
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:23",
+        "timestamp": 1796063039886
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063040319
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063040768
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063041277
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063042189
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063042672
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063043231
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063043682
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063044153
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063044691
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063046188
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063056360
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063057518
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063058433
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063059527
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063060484
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063061505
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063065960
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063083606
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063084655
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063085740
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:24",
+        "timestamp": 1796063098205
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063108141
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063116505
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063129938
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063145342
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063149773
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063150312
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063153506
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063155064
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063156029
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:25",
+        "timestamp": 1796063159236
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063163382
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063171060
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063187337
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063190936
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063194011
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063200419
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063203622
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063211133
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:26",
+        "timestamp": 1796063218419
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063221151
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063227949
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063235336
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063240853
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063241867
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063244000
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063250461
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063256113
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063262315
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:27",
+        "timestamp": 1796063268163
+      },
+      {
+        "sender": "50934567827@s.whatsapp.net",
+        "name": "Berny (Moi)",
+        "text": "Bonjour ALG",
+        "fromMe": true,
+        "time": "30/11 13:28",
+        "timestamp": 1796063284544
       }
     ]
   }

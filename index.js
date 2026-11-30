@@ -35,6 +35,7 @@ const sessionName = "session";
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+const processStartedAt = Math.floor(Date.now() / 1000);
 
 // Garde le processus Node.js actif en permanence
 setInterval(() => {}, 1000 * 60 * 60);
@@ -67,7 +68,83 @@ const __dirname = path.dirname(__filename);
 
 const sessionDir = path.join(__dirname, 'session');
 const credsPath = path.join(sessionDir, 'creds.json');
+const processedMessagesPath = path.join(__dirname, 'data', 'processed-message-ids.jsonl');
+const MAX_PROCESSED_MESSAGE_IDS = 20000;
+const COMPACT_PROCESSED_MESSAGE_IDS_AT = MAX_PROCESSED_MESSAGE_IDS + 5000;
 const sessionBundlePrefix = 'ALG-MD&v2:';
+let processedMessageIds = new Set();
+
+if (fs.existsSync(processedMessagesPath)) {
+    try {
+        const storedLines = fs.readFileSync(processedMessagesPath, 'utf8')
+            .split(/\r?\n/)
+            .filter(Boolean)
+            .slice(-MAX_PROCESSED_MESSAGE_IDS);
+        for (const line of storedLines) {
+            try {
+                const messageId = JSON.parse(line);
+                if (typeof messageId !== 'string') {
+                    throw new Error('Identifiant de message invalide.');
+                }
+                processedMessageIds.add(messageId);
+            } catch (error) {
+                console.error('Erreur de lecture d’un identifiant de message déjà traité:', error.message || error);
+            }
+        }
+    } catch (error) {
+        console.error('Erreur de lecture du registre des messages déjà traités:', error.message || error);
+    }
+}
+
+function filterUnprocessedMessages(messages) {
+    let updatedIds = new Set(processedMessageIds);
+    const unprocessed = [];
+    const newIds = [];
+
+    for (const message of messages) {
+        const key = message.key;
+        if (typeof key?.id !== 'string' || !key.id) {
+            unprocessed.push(message);
+            continue;
+        }
+
+        const messageId = JSON.stringify([
+            key.remoteJid || '',
+            key.participant || '',
+            Boolean(key.fromMe),
+            key.id
+        ]);
+        if (updatedIds.has(messageId)) continue;
+
+        updatedIds.add(messageId);
+        newIds.push(messageId);
+        unprocessed.push(message);
+    }
+
+    if (newIds.length) {
+        fs.mkdirSync(path.dirname(processedMessagesPath), { recursive: true });
+        fs.appendFileSync(
+            processedMessagesPath,
+            `${newIds.map(messageId => JSON.stringify(messageId)).join('\n')}\n`,
+            'utf8'
+        );
+        processedMessageIds = updatedIds;
+
+        if (processedMessageIds.size > COMPACT_PROCESSED_MESSAGE_IDS_AT) {
+            const retainedIds = [...processedMessageIds].slice(-MAX_PROCESSED_MESSAGE_IDS);
+            const temporaryPath = `${processedMessagesPath}.tmp`;
+            try {
+                fs.writeFileSync(temporaryPath, `${retainedIds.map(messageId => JSON.stringify(messageId)).join('\n')}\n`, 'utf8');
+                fs.renameSync(temporaryPath, processedMessagesPath);
+                processedMessageIds = new Set(retainedIds);
+            } catch (error) {
+                console.error('Erreur de compactage des identifiants de messages:', error.message || error);
+            }
+        }
+    }
+
+    return unprocessed;
+}
 
 if (!fs.existsSync(sessionDir)) {
     fs.mkdirSync(sessionDir, { recursive: true });
@@ -255,13 +332,14 @@ async function start() {
 
         const Matrix = makeWASocket({
             version,
-            logger: pino({ level: isDevelopment ? 'debug' : 'silent' }),
+            logger: pino({ level: 'error' }),
             printQRInTerminal: !isRegistered && useQR,
             browser: Browsers.ubuntu('Chrome'),
             auth: state,
             msgRetryCounterCache,
             syncFullHistory: false,
             markOnlineOnConnect: true,
+            fireInitQueries: false,
             connectTimeoutMs: 60000,
             defaultQueryTimeoutMs: 60000,
             keepAliveIntervalMs: 10000,
@@ -316,12 +394,16 @@ async function start() {
         };
         currentMatrix = Matrix;
 
+        let contactSyncQueue = Promise.resolve();
         const trackContacts = contacts => {
-            try {
-                trackKnownStatusContacts(Array.isArray(contacts) ? contacts : [contacts], Matrix);
-            } catch (error) {
-                console.error('Erreur de sauvegarde des contacts connus pour les statuts:', error.message || error);
-            }
+            contactSyncQueue = contactSyncQueue.then(async () => {
+                try {
+                    await trackKnownStatusContacts(Array.isArray(contacts) ? contacts : [contacts], Matrix);
+                } catch (error) {
+                    console.error('Erreur de sauvegarde des contacts connus pour les statuts:', error.message || error);
+                }
+            });
+            return contactSyncQueue;
         };
         Matrix.ev.on('contacts.upsert', trackContacts);
         Matrix.ev.on('contacts.update', trackContacts);
@@ -364,7 +446,14 @@ async function start() {
                 currentPairingCode = null;
                 connectedUser = Matrix.user;
                 try {
-                    initStatusPublisher(Matrix);
+                    await Matrix.resyncAppState(['critical_unblock_low'], false);
+                    await contactSyncQueue;
+                    console.log('📇 Contacts WhatsApp synchronisés au démarrage.');
+                } catch (err) {
+                    console.error('Erreur de synchronisation des contacts WhatsApp:', err.message || err);
+                }
+                try {
+                    await initStatusPublisher(Matrix);
                 } catch (err) {
                     console.error('Erreur d’initialisation des statuts automatiques:', err.message || err);
                 }
@@ -439,10 +528,29 @@ async function start() {
                     }
                 }
 
-                // 1. Exécution du Handler principal (Commandes + Assistant IA + Menu)
-                await Handler(chatUpdate, Matrix, logger);
+                // Les messages "append" appartiennent à l'historique et ne doivent pas relancer leurs commandes.
+                if (chatUpdate.type !== 'notify') return;
 
-                const msg = chatUpdate.messages?.[0];
+                const incomingMessages = chatUpdate.messages || [];
+                const unprocessedMessages = filterUnprocessedMessages(incomingMessages);
+                if (unprocessedMessages.length < incomingMessages.length) {
+                    logger.info({ count: incomingMessages.length - unprocessedMessages.length }, 'Messages WhatsApp déjà traités ignorés');
+                }
+                const newMessages = unprocessedMessages.filter(item => {
+                    const timestamp = Number(item.messageTimestamp?.toString?.() ?? item.messageTimestamp);
+                    return !Number.isFinite(timestamp) || timestamp >= processStartedAt;
+                });
+                if (newMessages.length < unprocessedMessages.length) {
+                    logger.info({ count: unprocessedMessages.length - newMessages.length }, 'Anciens messages WhatsApp ignorés au démarrage');
+                }
+                if (!newMessages.length) return;
+
+                const newChatUpdate = { ...chatUpdate, messages: newMessages };
+
+                // 1. Exécution du Handler principal (Commandes + Assistant IA + Menu)
+                await Handler(newChatUpdate, Matrix, logger);
+
+                const msg = newChatUpdate.messages[0];
                 if (!msg?.message) return;
 
                 // 2. Réaction automatique sur les messages normaux (si activé)
