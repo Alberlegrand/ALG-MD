@@ -142,6 +142,72 @@ async function publishPost(post) {
     }
 }
 
+export async function publishStatusNow({ type, content = '', mediaMessage, mediaType, recipientJid }) {
+    const current = ensureState();
+    if (!activeSocket) {
+        throw new Error('Le bot WhatsApp n’est pas connecté.');
+    }
+    if (!['text', 'image', 'video'].includes(type)) {
+        throw new Error('Type de statut invalide. Choisissez text, image ou video.');
+    }
+    if (type === 'text' && !content.trim()) {
+        throw new Error('Le texte du statut ne peut pas être vide.');
+    }
+
+    const ownJid = activeSocket.user?.id ? jidNormalizedUser(activeSocket.user.id) : '';
+    const recipients = recipientJid
+        ? [normalizeContact(recipientJid, ownJid)].filter(Boolean)
+        : current.contacts.filter(contact => normalizeContact(contact, ownJid));
+    if (!recipients.length) {
+        if (recipientJid) {
+            throw new Error('Le numéro fourni n’est pas un JID WhatsApp direct valide, ou correspond au compte du bot.');
+        }
+        throw new Error('Aucun contact connu pour recevoir le statut. Le bot doit d’abord avoir des conversations ou synchroniser ses contacts.');
+    }
+
+    let message;
+    if (type === 'text') {
+        message = { text: content.trim() };
+    } else {
+        if (!mediaMessage || mediaType !== type) {
+            throw new Error(`Joignez ou citez un média ${type === 'image' ? 'image' : 'vidéo'} pour le publier.`);
+        }
+
+        const mime = (mediaMessage.mimetype || '').toLowerCase();
+        const supportedMimes = type === 'image'
+            ? ['image/jpeg', 'image/png', 'image/webp']
+            : ['video/mp4', 'video/3gpp'];
+        if (!supportedMimes.includes(mime)) {
+            throw new Error(`Format non pris en charge pour un statut ${type}: ${mime || 'inconnu'}.`);
+        }
+
+        const stream = await downloadContentFromMessage(mediaMessage, type);
+        const chunks = [];
+        for await (const chunk of stream) chunks.push(chunk);
+        const media = Buffer.concat(chunks);
+        if (!media.length) throw new Error('Le téléchargement du média a retourné un fichier vide.');
+
+        message = type === 'image'
+            ? { image: media, caption: content.trim() || undefined, mimetype: mime }
+            : { video: media, caption: content.trim() || undefined, mimetype: mime };
+    }
+
+    let result;
+    try {
+        result = await activeSocket.sendMessage(ownStatusJid, message, {
+            broadcast: true,
+            statusJidList: recipients
+        });
+    } catch (error) {
+        if (error?.message === 'Timed Out' || /timed out/i.test(error?.message || '')) {
+            throw new Error(`WhatsApp n’a pas répondu pendant la résolution/envoi aux ${recipients.length} destinataire(s). Aucun succès de publication n’a été confirmé. ${recipientJid ? 'Vérifiez la connexion Baileys et les clés de session.' : 'Pour isoler l’audience, réessayez avec --to <numéro> sur un seul contact connu.'}`);
+        }
+        throw error;
+    }
+    console.log(`✅ Statut ${type} publié immédiatement (${recipients.length} contact(s) ciblé(s)).`);
+    return result;
+}
+
 function refreshJobs() {
     for (const job of jobs.values()) job.stop();
     jobs.clear();

@@ -1,5 +1,7 @@
 import config from '../../config.cjs';
 import openrouter from '../assistant/openrouter.js';
+import conversationObserver from '../assistant/conversationObserver.js';
+import learner from '../assistant/learner.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
 const gpt = async (m, Matrix) => {
@@ -16,7 +18,7 @@ const gpt = async (m, Matrix) => {
 
     if (!prompt) {
         await Matrix.sendMessage(m.from, {
-            text: `💡 *Utilisation de la commande :*\n\`${prefix}${cmd} <votre question ou prompt>\`\n\n*Exemple :* \`${prefix}${cmd} Explique-moi le fonctionnement des API en JavaScript\``
+            text: `💡 *Utilisation de la commande :*\n\`${prefix}${cmd} <votre question ou prompt>\`\n\n*Exemple :* \`${prefix}${cmd} faire un résumé de mes discussions de cette semaine\``
         }, { quoted: m });
         return;
     }
@@ -26,6 +28,44 @@ const gpt = async (m, Matrix) => {
 
         let responseText = "";
         let usedModel = "";
+
+        // Détection si la demande porte sur les discussions, messages, résumés ou contacts
+        const isDiscussionQuery = /(résum|discut|discussion|message|contact|parl|cette semaine|aujourd'hui|hier|semaine|qui a dit|qu'a dit|alberno|berny)/i.test(prompt);
+
+        let discussionContext = "";
+        if (isDiscussionQuery) {
+            // 1. Recherche si un contact spécifique est mentionné
+            let foundSpecific = false;
+            for (const chat of conversationObserver.chats.values()) {
+                if (chat.name && prompt.toLowerCase().includes(chat.name.toLowerCase())) {
+                    const formatted = conversationObserver.getFormattedChat(chat.jid, 50);
+                    if (formatted) {
+                        discussionContext = `\n\n[MESSAGES ENREGISTRÉS DANS LA DISCUSSION AVEC ${chat.name}]:\n${formatted}`;
+                        foundSpecific = true;
+                        break;
+                    }
+                }
+            }
+
+            // 2. Sinon, injecter le panorama global des discussions (jusqu'à 7 jours / 168h)
+            if (!foundSpecific) {
+                const hours = /(semaine|cette semaine|7 jours)/i.test(prompt) ? 168 : 48;
+                const recentDiscussions = conversationObserver.getGlobalRecentMessages(hours, 25);
+                if (recentDiscussions && recentDiscussions.length > 0) {
+                    discussionContext = `\n\n[HISTORIQUE DES DISCUSSIONS WHATSAPP OBSERVÉES (${hours}h)]:\n` +
+                        recentDiscussions.map(d => `Discussion avec ${d.chatName} (${d.isGroup ? 'Groupe' : 'Privé'}):\n${d.messages}`).join('\n\n');
+                } else {
+                    discussionContext = `\n\n[NOTE DE L'OBSERVATEUR]: Aucun message n'a encore été enregistré dans le buffer pour cette période.`;
+                }
+            }
+        }
+
+        const baseSystemPrompt = `Tu es l'assistant personnel exécutif et copilote de Berny sur WhatsApp (ALG-MD).
+Tu disposes d'un accès direct aux discussions et messages enregistrés sur son compte WhatsApp.
+Lorsque des discussions sont fournies ci-dessous, utilise-les pour répondre avec une grande précision, clarté et bienveillance aux questions de Berny (synthèses, points clés, personnes avec qui il a échangé, décisions et rappels).
+Ne dis JAMAIS que tu n'as pas accès à ses discussions ou que tu ne conserves pas la mémoire, car tu as l'historique fourni ci-dessous.${discussionContext}`;
+
+        const dynamicSystemPrompt = learner.buildSystemInstruction(m.from, baseSystemPrompt);
 
         // 1. Si OpenRouter est configuré
         if (openrouter.isConfigured()) {
@@ -37,7 +77,7 @@ const gpt = async (m, Matrix) => {
             try {
                 const res = await openrouter.chat({
                     messages: [{ role: 'user', content: prompt }],
-                    systemPrompt: "Tu es une IA conversationnelle experte et bienveillante intégrée au bot WhatsApp ALG-MD.",
+                    systemPrompt: dynamicSystemPrompt,
                     model: modelToUse
                 });
                 responseText = res.content;
@@ -61,7 +101,10 @@ const gpt = async (m, Matrix) => {
 
             if (geminiKey) {
                 const genAI = new GoogleGenerativeAI(geminiKey);
-                const model = genAI.getGenerativeModel({ model: config.AI_MODEL || "gemini-3.5-flash" });
+                const model = genAI.getGenerativeModel({
+                    model: config.AI_MODEL || "gemini-3.5-flash",
+                    systemInstruction: dynamicSystemPrompt
+                });
                 const res = await model.generateContent(prompt);
                 responseText = res.response.text();
                 usedModel = config.AI_MODEL || "gemini-3.5-flash";
@@ -69,7 +112,7 @@ const gpt = async (m, Matrix) => {
         }
 
         if (responseText) {
-            const formattedReply = `🤖 *${config.AI_ASSISTANT_NAME || "ALG-MD AI"}* (${usedModel})\n\n${responseText.trim()}`;
+            const formattedReply = `🤖 *${config.AI_ASSISTANT_NAME || "ALG Assistant"}* (${usedModel})\n\n${responseText.trim()}`;
             await Matrix.sendMessage(m.from, { text: formattedReply }, { quoted: m });
             await m.React("✅");
         } else {

@@ -179,14 +179,28 @@ export const geminiToolDeclarations = [
         }
     },
     {
-        name: "get_daily_discussions_overview",
-        description: "Récupère les échanges de toutes les discussions de la journée ou des dernières 24h pour générer un bilan complet (qui a parlé, sujets clés, décisions, rendez-vous, messages importants). À utiliser pour 'Fais-moi un récapitulatif de ma journée', 'De quoi a-t-on parlé aujourd'hui ?'.",
+        name: "get_discussions_summary",
+        description: "Récupère et synthétise les échanges de l'ensemble des discussions WhatsApp observées (sur la journée, les dernières 24h, 48h, ou toute la semaine passée / 7 jours). À utiliser chaque fois que l'utilisateur demande 'Fais un résumé de mes discussions', 'Résumé de cette semaine', 'Que s'est-il passé aujourd'hui ?', 'Quels sont les messages importants de la semaine ?', 'Bilan des discussions'.",
         parameters: {
             type: "OBJECT",
             properties: {
                 hours: {
                     type: "NUMBER",
-                    description: "Nombre d'heures en arrière (défaut: 24)."
+                    description: "Nombre d'heures en arrière à analyser (ex: 24 pour la journée, 168 pour toute la semaine)."
+                }
+            },
+            required: []
+        }
+    },
+    {
+        name: "get_daily_discussions_overview",
+        description: "Récupère les échanges de toutes les discussions de la journée ou des dernières 24h/semaine pour générer un bilan complet (qui a parlé, sujets clés, décisions, rendez-vous, messages importants).",
+        parameters: {
+            type: "OBJECT",
+            properties: {
+                hours: {
+                    type: "NUMBER",
+                    description: "Nombre d'heures en arrière (défaut: 24, ou 168 pour une semaine)."
                 }
             },
             required: []
@@ -450,9 +464,13 @@ export async function executeTool(name, args, context) {
             };
         }
 
-        case "get_daily_discussions_overview": {
-            const { hours = 24 } = args;
-            const overview = conversationObserver.getGlobalRecentMessages(Number(hours) || 24);
+        case "get_daily_discussions_overview":
+        case "get_discussions_summary": {
+            let { hours = 48 } = args;
+            if (m.body && /(semaine|week|7 jours)/i.test(m.body)) {
+                hours = 168;
+            }
+            const overview = conversationObserver.getGlobalRecentMessages(Number(hours) || 48);
             if (!overview || overview.length === 0) {
                 return {
                     success: false,
@@ -461,9 +479,10 @@ export async function executeTool(name, args, context) {
             }
             return {
                 success: true,
+                hours_analyzed: hours,
                 discussions_count: overview.length,
                 discussions: overview,
-                instruction: "Voici les discussions des dernières 24 heures. Rédige un bilan exécutif structuré : 1. Contacts/Groupes actifs, 2. Sujets principaux débattus, 3. Tâches, promesses ou rendez-vous détectés."
+                instruction: `Voici les discussions enregistrées des dernières ${hours} heures sur WhatsApp. Rédige un bilan exécutif complet et structuré : 1. Contacts et Groupes avec qui il y a eu des échanges, 2. Sujets abordés, 3. Tâches, décisions ou rendez-vous détectés.`
             };
         }
 

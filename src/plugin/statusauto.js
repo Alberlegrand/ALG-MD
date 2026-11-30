@@ -3,12 +3,16 @@ import {
     addScheduledStatus,
     getDailyStatusTimezone,
     getStatusPublisherState,
+    publishStatusNow,
     removeScheduledStatus,
     setStatusPublishingEnabled
 } from '../assistant/statusPublisher.js';
 
 const helpText = prefix => [
     `📲 *Statuts automatiques*`,
+    `• ${prefix}statusauto now text <texte> (publier immédiatement, une fois)`,
+    `• Répondez à une image/vidéo avec ${prefix}statusauto now image|video [légende]`,
+    `• Ajoutez --to <numéro connu> pour tester avec un seul contact`,
     `• ${prefix}statusauto add HH:MM text <texte>`,
     `• Répondez à une image/vidéo avec ${prefix}statusauto add HH:MM image|video [légende]`,
     `• ${prefix}statusauto list`,
@@ -90,6 +94,41 @@ async function statusAutoCommand(m, sock) {
             await m.reply(removed
                 ? `✅ Le statut programmé #${id} a été supprimé.`
                 : `Aucun statut programmé avec l’ID #${id}.`);
+            return;
+        }
+
+        if (action === 'now') {
+            let nowArgs = args.slice(subcommand.length).trim();
+            let recipientJid;
+            const recipientOption = /\s+--to(?:=|\s+)(owner|\+?\d{6,15})$/i.exec(nowArgs);
+            if (recipientOption) {
+                nowArgs = nowArgs.slice(0, recipientOption.index).trim();
+                const recipient = recipientOption[1].toLowerCase() === 'owner'
+                    ? (config.OWNER_NUMBER || '').replace(/\D/g, '')
+                    : recipientOption[1].replace(/\D/g, '');
+                if (!/^\d{6,15}$/.test(recipient)) {
+                    await m.reply('Le numéro du propriétaire n’est pas configuré correctement.');
+                    return;
+                }
+                recipientJid = `${recipient}@s.whatsapp.net`;
+            }
+            const match = /^(text|image|video)\b(?:\s+([\s\S]*))?$/i.exec(nowArgs);
+            if (!match) {
+                await m.reply(`Utilisation :\n${prefix}statusauto now text Bonjour !\n${prefix}statusauto now text Bonjour ! --to <numéro connu>\nRépondez à une image/vidéo avec ${prefix}statusauto now image|video [légende]`);
+                return;
+            }
+
+            const [, requestedType, content = ''] = match;
+            const type = requestedType.toLowerCase();
+            const media = type === 'text' ? null : getMedia(m);
+            await publishStatusNow({
+                type,
+                content,
+                mediaMessage: media?.message,
+                mediaType: media?.type,
+                recipientJid
+            });
+            await m.reply(`✅ Statut ${type} publié maintenant.`);
             return;
         }
 

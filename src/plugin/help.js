@@ -377,6 +377,7 @@ Choisissez une catégorie dans le menu déroulant.`
 ✰ ${prefix}AUTOREAD
 ✰ ${prefix}AUTOVIEW
 ✰ ${prefix}STATUSAUTO
+✰ ${prefix}ADDSTATUS
 ╰━━━━━━━━━━━━━━━⪼
 ╭━❮ 𝚂𝚃𝙰𝙻𝙺 ❯━╮
 ✰ ${prefix}TRUECALLER
@@ -535,6 +536,7 @@ Choisissez une catégorie dans le menu déroulant.`
 ✰ ${prefix}AUTOREAD
 ✰ ${prefix}AUTOVIEW 
 ✰ ${prefix}STATUSAUTO
+✰ ${prefix}ADDSTATUS
 ╰━━━━━━━━━━━━━━━⪼`
     await Matrix.sendMessage(m.from, {
       image: fs.readFileSync('./src/hitdev.jpg'),
