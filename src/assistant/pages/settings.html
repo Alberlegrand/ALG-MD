@@ -1,0 +1,12 @@
+<section class="panel settings-panel">
+    <div class="panel-head">
+        <div><h2>Configuration du bot</h2><p class="panel-sub">Paramètres modifiables, état des identifiants et besoins de redémarrage.</p></div>
+        <button id="refresh-settings" class="button" type="button">↻ Actualiser</button>
+    </div>
+    <div id="settings-list" class="settings-list" aria-live="polite"></div>
+    <p id="settings-feedback" class="owner-tools-feedback" role="status" aria-live="polite">Chargement de la configuration…</p>
+</section>
+<section class="panel secret-status-panel">
+    <div class="panel-head"><div><h2>Identifiants et services</h2><p class="panel-sub">Seul l’état configuré est affiché. Les valeurs secrètes ne sont jamais renvoyées au navigateur.</p></div></div>
+    <div id="secret-status-list" class="secret-status-list" aria-live="polite"></div>
+</section>

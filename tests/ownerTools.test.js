@@ -64,6 +64,37 @@ test('owner tools dashboard authenticates and persists tool switches', async t =
     assert.equal(page.status, 200);
     assert.match(await page.text(), /id="owner-tools"/);
 
+    const commandsPage = await fetch(`${baseUrl}/commands`, { headers: { Authorization: authorization } });
+    assert.equal(commandsPage.status, 200);
+    assert.match(await commandsPage.text(), /id="whatsapp-menu-categories"/);
+    const commandsResponse = await fetch(`${baseUrl}/api/commands`, { headers: { Authorization: authorization } });
+    assert.equal(commandsResponse.status, 200);
+    const commandInventory = await commandsResponse.json();
+    assert.ok(commandInventory.categories.some(category => category.id === 'help_view_all'));
+    const pingCommand = commandInventory.commands.find(command => command.pluginFile === 'ping.js');
+    assert.ok(pingCommand);
+    assert.equal(pingCommand.enabled, true);
+
+    const settingsPage = await fetch(`${baseUrl}/settings`, { headers: { Authorization: authorization } });
+    assert.equal(settingsPage.status, 200);
+    assert.match(await settingsPage.text(), /id="secret-status-list"/);
+    const settingsResponse = await fetch(`${baseUrl}/api/settings`, { headers: { Authorization: authorization } });
+    assert.equal(settingsResponse.status, 200);
+    const settings = await settingsResponse.json();
+    assert.ok(settings.settings.some(setting => setting.key === 'MODE'));
+    assert.ok(settings.secrets.every(secret => typeof secret.configured === 'boolean' && !('value' in secret)));
+    for (const secretKey of ['SESSION_ID', 'GEMINI_KEY', 'OPENROUTER_KEY', 'SUPABASE_KEY', 'DASHBOARD_PASSWORD']) {
+        const secret = config[secretKey];
+        if (typeof secret === 'string' && secret) assert.equal(JSON.stringify(settings).includes(secret), false);
+    }
+
+    const secretEdit = await fetch(`${baseUrl}/api/settings/GEMINI_KEY`, {
+        method: 'PUT',
+        headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: 'should-not-be-accepted' })
+    });
+    assert.equal(secretEdit.status, 400);
+
     const listing = await fetch(`${baseUrl}/api/owner-tools`, {
         headers: { Authorization: authorization }
     });
@@ -93,6 +124,20 @@ test('owner tools dashboard authenticates and persists tool switches', async t =
     assert.equal(writes[0][2], false);
     assert.equal(writes[1][1], 'command_add_status');
     assert.equal(writes[1][2], true);
+
+    const disablePing = await fetch(`${baseUrl}/api/owner-tools/${encodeURIComponent(pingCommand.id)}`, {
+        method: 'PUT',
+        headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: false })
+    });
+    assert.equal(disablePing.status, 200);
+    assert.equal(isOwnerPluginEnabled('ping.js'), false);
+    await fetch(`${baseUrl}/api/owner-tools/${encodeURIComponent(pingCommand.id)}`, {
+        method: 'PUT',
+        headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: true })
+    });
+    assert.equal(isOwnerPluginEnabled('ping.js'), true);
 
     config.DASHBOARD_PASSWORD = '';
     const missingPassword = await fetch(`${baseUrl}/`);

@@ -7,6 +7,7 @@ import supabaseManager from './supabaseClient.js';
 import { sendMainMenu, sendWelcomeMessage } from './interactive.js';
 import { getOwnerToolList, getOwnerToolSettings, setOwnerToolEnabled } from './ownerTools.js';
 import { getAiDashboardState, setAiFeatureEnabled, testAiProvider } from './aiDashboard.js';
+import { getDashboardSettings, updateDashboardSetting } from './dashboardSettings.js';
 
 const dashboardLayout = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8');
 const dashboardClient = readFileSync(new URL('./dashboardClient.js', import.meta.url), 'utf8');
@@ -15,8 +16,23 @@ const dashboardPages = {
     '/whatsapp': { title: 'WhatsApp', file: './pages/whatsapp.html', nav: 'WHATSAPP' },
     '/actions': { title: 'Actions rapides', file: './pages/actions.html', nav: 'ACTIONS' },
     '/ai': { title: 'AI Assistant', file: './pages/ai.html', nav: 'AI' },
-    '/owner-tools': { title: 'Outils propriétaire', file: './pages/owner-tools.html', nav: 'OWNER_TOOLS' }
+    '/owner-tools': { title: 'Outils propriétaire', file: './pages/owner-tools.html', nav: 'OWNER_TOOLS' },
+    '/commands': { title: 'Menus et commandes', file: './pages/commands.html', nav: 'COMMANDS' },
+    '/settings': { title: 'Configuration', file: './pages/settings.html', nav: 'SETTINGS' }
 };
+
+const whatsappMenuCategories = [
+    { id: 'help_view_all', title: 'Menu complet', description: 'Toutes les catégories et commandes.' },
+    { id: 'help_download', title: 'Téléchargements', description: 'Télécharger des vidéos, fichiers et contenus.' },
+    { id: 'help_group', title: 'Groupes', description: 'Gestion des groupes; certaines commandes nécessitent les droits administrateur.' },
+    { id: 'help_tools', title: 'Outils', description: 'Utilitaires, conversions et outils pratiques.' },
+    { id: 'help_main', title: 'Menu principal', description: 'État du bot et commandes principales.' },
+    { id: 'help_owner', title: 'Propriétaire', description: 'Commandes de gestion réservées au propriétaire.' },
+    { id: 'help_ai', title: 'Intelligence artificielle', description: 'Commandes et fonctions d’assistance IA.' },
+    { id: 'help_search', title: 'Recherche', description: 'Recherche de musique, paroles et contenus.' },
+    { id: 'help_stalk', title: 'Profils', description: 'Consultation de profils et informations publiques.' },
+    { id: 'help_converter', title: 'Convertisseur', description: 'Conversion et traitement des médias.' }
+];
 
 function requireDashboardAuth(req, res, next) {
     res.set('Cache-Control', 'no-store');
@@ -72,7 +88,10 @@ export function setupWebDashboard(app, botContext) {
     app.get('/api/owner-tools', async (req, res) => {
         try {
             const tools = await getOwnerToolSettings();
-            res.json({ tools });
+            res.json({
+                tools: tools.filter(tool => !tool.group.startsWith('Commandes · ')),
+                persisted: supabaseManager.isConfigured()
+            });
         } catch (error) {
             console.error('Erreur api/owner-tools:', error);
             res.status(500).json({ error: error.message || String(error) });
@@ -93,6 +112,38 @@ export function setupWebDashboard(app, botContext) {
         } catch (error) {
             console.error(`Erreur api/owner-tools/${req.params.toolId}:`, error);
             res.status(500).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.get('/api/commands', async (req, res) => {
+        try {
+            const tools = await getOwnerToolSettings();
+            res.json({
+                categories: whatsappMenuCategories.map(category => ({
+                    ...category,
+                    command: `${config.PREFIX || '.'}${category.id}`
+                })),
+                commands: tools.filter(tool => tool.pluginFile)
+            });
+        } catch (error) {
+            console.error('Erreur api/commands:', error);
+            res.status(500).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.get('/api/settings', (req, res) => {
+        res.json(getDashboardSettings());
+    });
+
+    app.put('/api/settings/:key', (req, res) => {
+        try {
+            const result = updateDashboardSetting(req.params.key, req.body?.value);
+            res.json({ success: true, ...result });
+        } catch (error) {
+            if (!error.statusCode || error.statusCode >= 500) {
+                console.error(`Erreur api/settings/${req.params.key}:`, error);
+            }
+            res.status(error.statusCode || 500).json({ error: error.message || String(error) });
         }
     });
 
@@ -245,7 +296,7 @@ export function setupWebDashboard(app, botContext) {
             .replace('__INITIAL_CONNECTED__', String(connected))
             .replace('__PAGE_TITLE__', page.title)
             .replace('__PAGE_CONTENT__', pageContent);
-        for (const nav of ['OVERVIEW', 'WHATSAPP', 'PAIRING', 'ACTIONS', 'AI', 'OWNER_TOOLS']) {
+        for (const nav of ['OVERVIEW', 'WHATSAPP', 'PAIRING', 'ACTIONS', 'AI', 'OWNER_TOOLS', 'COMMANDS', 'SETTINGS']) {
             html = html.replace(`__NAV_${nav}__`, page.nav === nav ? 'active' : '');
         }
         res.type('html').send(html);

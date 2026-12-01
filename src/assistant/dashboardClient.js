@@ -8,6 +8,7 @@ const byId = id => document.getElementById(id);
             if (element) element.addEventListener(event, handler);
         };
         let currentPairingCode = null;
+        let currentCommands = [];
         let isRefreshing = false;
         let toastTimer;
 
@@ -36,7 +37,7 @@ const byId = id => document.getElementById(id);
             setText('stat-connection-note', status === 'connected' ? 'Session WhatsApp active' : 'Aucune session active');
             setText('connection-state', status === 'connected' ? 'La session peut envoyer et recevoir des messages.' : 'La session WhatsApp n’est pas encore connectée.');
             const restartButton = byId('restart-button');
-            if (restartButton) restartButton.disabled = status !== 'connected';
+            if (restartButton && restartButton.dataset.busy !== 'true') restartButton.disabled = false;
             document.querySelectorAll('.action-button').forEach(button => { button.disabled = status !== 'connected'; });
         }
 
@@ -108,7 +109,9 @@ const byId = id => document.getElementById(id);
             try {
                 const data = await apiRequest('/api/owner-tools');
                 renderOwnerTools(data.tools);
-                feedback.textContent = 'Les réglages sont synchronisés avec Supabase.';
+                feedback.textContent = data.persisted
+                    ? 'Les réglages sont synchronisés avec Supabase.'
+                    : 'État par défaut affiché; configurez Supabase pour enregistrer les changements.';
             } catch (error) {
                 feedback.textContent = 'Impossible de charger les réglages : ' + error.message;
                 console.error('Erreur de chargement des outils propriétaires:', error);
@@ -119,7 +122,7 @@ const byId = id => document.getElementById(id);
             const requestedValue = toggle.checked;
             const feedback = byId('owner-tools-feedback');
             toggle.disabled = true;
-            feedback.textContent = 'Enregistrement de « ' + tool.name + ' » dans Supabase…';
+            feedback.textContent = 'Enregistrement de « ' + tool.name + ' »…';
             try {
                 const data = await apiRequest('/api/owner-tools/' + encodeURIComponent(tool.id), {
                     method: 'PUT',
@@ -127,7 +130,9 @@ const byId = id => document.getElementById(id);
                     body: JSON.stringify({ enabled: requestedValue })
                 });
                 toggle.checked = data.tool.enabled;
-                feedback.textContent = 'Réglage « ' + tool.name + ' » enregistré dans Supabase.';
+                feedback.textContent = data.persisted === false
+                    ? 'Réglage mis à jour en mémoire.'
+                    : 'Réglage « ' + tool.name + ' » enregistré dans Supabase.';
             } catch (error) {
                 toggle.checked = !requestedValue;
                 feedback.textContent = 'Échec de l’enregistrement de « ' + tool.name + ' » : ' + error.message;
@@ -135,6 +140,232 @@ const byId = id => document.getElementById(id);
                 console.error('Erreur de mise à jour de l’outil propriétaire ' + tool.id + ':', error);
             } finally {
                 toggle.disabled = false;
+            }
+        }
+
+        function renderCommands(commands) {
+            currentCommands = commands;
+            const categoryList = byId('whatsapp-menu-categories');
+            const commandList = byId('command-list');
+            if (!categoryList || !commandList) return;
+            categoryList.replaceChildren();
+            (commands._categories || []).forEach(category => {
+                const card = document.createElement('article');
+                card.className = 'menu-category-card';
+                const title = document.createElement('h3');
+                title.textContent = category.title;
+                const description = document.createElement('p');
+                description.textContent = category.description;
+                const command = document.createElement('p');
+                command.className = 'menu-category-command';
+                command.textContent = category.command;
+                card.append(title, description, command);
+                categoryList.appendChild(card);
+            });
+
+            const query = (byId('command-search')?.value || '').trim().toLowerCase();
+            const visible = commands.filter(command =>
+                !query || [command.name, command.description, command.group, command.pluginFile]
+                    .some(value => String(value || '').toLowerCase().includes(query))
+            );
+            commandList.replaceChildren();
+            const groups = new Map();
+            visible.forEach(command => {
+                if (!groups.has(command.group)) groups.set(command.group, []);
+                groups.get(command.group).push(command);
+            });
+            groups.forEach((groupCommands, groupName) => {
+                const group = document.createElement('div');
+                group.className = 'owner-tool-group';
+                const heading = document.createElement('h3');
+                heading.textContent = groupName;
+                group.appendChild(heading);
+                groupCommands.forEach(command => {
+                    const card = document.createElement('article');
+                    card.className = 'owner-tool-card';
+                    const copy = document.createElement('div');
+                    const title = document.createElement('h4');
+                    title.textContent = command.name;
+                    const description = document.createElement('p');
+                    description.textContent = command.description + ' · ' + command.pluginFile;
+                    copy.append(title, description);
+                    const label = document.createElement('label');
+                    label.className = 'owner-tool-toggle';
+                    const toggle = document.createElement('input');
+                    toggle.type = 'checkbox';
+                    toggle.checked = Boolean(command.enabled);
+                    toggle.setAttribute('role', 'switch');
+                    toggle.setAttribute('aria-label', command.name);
+                    const track = document.createElement('span');
+                    track.className = 'owner-tool-switch';
+                    label.append(toggle, track);
+                    toggle.addEventListener('change', () => updateCommand(command, toggle));
+                    card.append(copy, label);
+                    group.appendChild(card);
+                });
+                commandList.appendChild(group);
+            });
+            setText('command-count', visible.length + ' plugin(s) affiché(s) sur ' + commands.length);
+        }
+
+        async function loadCommands() {
+            const feedback = byId('command-feedback');
+            if (!feedback || !byId('command-list')) return;
+            feedback.textContent = 'Chargement de l’inventaire des commandes…';
+            try {
+                const data = await apiRequest('/api/commands');
+                const commands = data.commands;
+                commands._categories = data.categories;
+                renderCommands(commands);
+                feedback.textContent = 'Inventaire chargé. Désactivez un plugin pour retirer ses commandes du traitement.';
+            } catch (error) {
+                feedback.textContent = 'Impossible de charger les commandes : ' + error.message;
+                console.error('Erreur de chargement des commandes:', error);
+            }
+        }
+
+        async function updateCommand(command, toggle) {
+            const requestedValue = toggle.checked;
+            const feedback = byId('command-feedback');
+            toggle.disabled = true;
+            feedback.textContent = 'Enregistrement de « ' + command.name + ' »…';
+            try {
+                const data = await apiRequest('/api/owner-tools/' + encodeURIComponent(command.id), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: requestedValue })
+                });
+                command.enabled = data.tool.enabled;
+                toggle.checked = data.tool.enabled;
+                feedback.textContent = 'État de « ' + command.name + ' » mis à jour.';
+            } catch (error) {
+                toggle.checked = !requestedValue;
+                feedback.textContent = 'Échec de l’enregistrement : ' + error.message;
+                showToast(error.message, true);
+                console.error('Erreur de mise à jour du plugin ' + command.pluginFile + ':', error);
+            } finally {
+                toggle.disabled = false;
+            }
+        }
+
+        function renderSettings(data) {
+            const list = byId('settings-list');
+            const secrets = byId('secret-status-list');
+            if (!list || !secrets) return;
+            list.replaceChildren();
+            secrets.replaceChildren();
+            const groups = new Map();
+            data.settings.forEach(setting => {
+                if (!groups.has(setting.category)) groups.set(setting.category, []);
+                groups.get(setting.category).push(setting);
+            });
+            groups.forEach((groupSettings, category) => {
+                const group = document.createElement('div');
+                group.className = 'setting-group';
+                const heading = document.createElement('h3');
+                heading.textContent = category;
+                group.appendChild(heading);
+                groupSettings.forEach(setting => {
+                    const card = document.createElement('article');
+                    card.className = 'setting-card';
+                    const head = document.createElement('div');
+                    head.className = 'setting-card-head';
+                    const copy = document.createElement('div');
+                    const title = document.createElement('h3');
+                    title.textContent = setting.label;
+                    const description = document.createElement('p');
+                    description.textContent = setting.description;
+                    copy.append(title, description);
+                    head.appendChild(copy);
+                    if (setting.restartRequired) {
+                        const note = document.createElement('p');
+                        note.className = 'restart-note';
+                        note.textContent = 'Redémarrage requis';
+                        head.appendChild(note);
+                    }
+                    if (setting.readOnly) {
+                        const value = document.createElement('p');
+                        value.textContent = setting.key === 'OWNER_NUMBER'
+                            ? 'Numéro masqué : ' + setting.value
+                            : 'Valeur actuelle : ' + (setting.value === 'true' ? 'activé' : setting.value === 'false' ? 'désactivé' : setting.value || 'vide');
+                        card.append(head, value);
+                        group.appendChild(card);
+                        return;
+                    }
+                    const controls = document.createElement('div');
+                    controls.className = 'setting-control';
+                    let input;
+                    if (setting.type === 'select') {
+                        input = document.createElement('select');
+                        setting.options.forEach(value => {
+                            const option = document.createElement('option');
+                            option.value = value;
+                            option.textContent = value;
+                            input.appendChild(option);
+                        });
+                    } else {
+                        input = document.createElement('input');
+                        input.type = setting.type === 'phone' ? 'tel' : 'text';
+                        input.maxLength = setting.maxLength || 200;
+                    }
+                    input.value = setting.value;
+                    input.setAttribute('aria-label', setting.label);
+                    const save = document.createElement('button');
+                    save.type = 'button';
+                    save.className = 'button';
+                    save.textContent = 'Enregistrer';
+                    save.addEventListener('click', () => updateSetting(setting, input, save));
+                    controls.append(input, save);
+                    card.append(head, controls);
+                    group.appendChild(card);
+                });
+                list.appendChild(group);
+            });
+            data.secrets.forEach(secret => {
+                const row = document.createElement('div');
+                row.className = 'secret-status-row';
+                const label = document.createElement('span');
+                label.textContent = secret.label;
+                const status = document.createElement('strong');
+                status.className = secret.configured ? 'secret-configured' : 'secret-missing';
+                status.textContent = secret.configured ? 'Configuré' : 'Manquant';
+                row.append(label, status);
+                secrets.appendChild(row);
+            });
+        }
+
+        async function loadSettings() {
+            const feedback = byId('settings-feedback');
+            if (!feedback || !byId('settings-list')) return;
+            feedback.textContent = 'Chargement de la configuration…';
+            try {
+                renderSettings(await apiRequest('/api/settings'));
+                feedback.textContent = 'Configuration chargée. Les valeurs sont sauvegardées dans .env lorsqu’il existe.';
+            } catch (error) {
+                feedback.textContent = 'Impossible de charger la configuration : ' + error.message;
+                console.error('Erreur de chargement de la configuration:', error);
+            }
+        }
+
+        async function updateSetting(setting, input, button) {
+            const feedback = byId('settings-feedback');
+            button.disabled = true;
+            try {
+                const data = await apiRequest('/api/settings/' + encodeURIComponent(setting.key), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ value: input.value })
+                });
+                setting.value = data.setting.value;
+                feedback.textContent = '« ' + setting.label + ' » enregistré'
+                    + (data.persisted ? ' dans .env.' : ' pour ce processus; aucun fichier .env local à sauvegarder.')
+                    + (data.setting.restartRequired ? ' Redémarrez le bot pour appliquer ce changement.' : '');
+                showToast('Configuration mise à jour.');
+            } catch (error) {
+                feedback.textContent = 'Échec de l’enregistrement : ' + error.message;
+                showToast(error.message, true);
+            } finally {
+                button.disabled = false;
             }
         }
 
@@ -393,14 +624,19 @@ const byId = id => document.getElementById(id);
         async function restartConnection() {
             if (!confirm('Redémarrer la connexion WhatsApp ?')) return;
             const button = byId('restart-button');
+            button.dataset.busy = 'true';
             button.disabled = true;
             try {
                 await apiRequest('/api/restart', { method: 'POST' });
+                currentPairingCode = null;
+                const pairCodeDisplay = byId('pair-code-display');
+                if (pairCodeDisplay) pairCodeDisplay.hidden = true;
                 showToast('Redémarrage de la connexion demandé.');
                 setTimeout(fetchStatus, 1800);
             } catch (error) {
                 showToast(error.message, true);
             } finally {
+                delete button.dataset.busy;
                 button.disabled = false;
             }
         }
@@ -435,6 +671,9 @@ const byId = id => document.getElementById(id);
 
         listen('refresh-button', 'click', fetchStatus);
         listen('refresh-owner-tools', 'click', loadOwnerTools);
+        listen('refresh-commands', 'click', loadCommands);
+        listen('refresh-settings', 'click', loadSettings);
+        listen('command-search', 'input', () => renderCommands(currentCommands));
         listen('ai-test-button', 'click', testAiProvider);
         listen('ai-provider', 'change', () => {
             byId('ai-test-button').disabled = !byId('ai-provider').value;
@@ -468,6 +707,8 @@ const byId = id => document.getElementById(id);
 
         fetchStatus();
         loadOwnerTools();
+        loadCommands();
+        loadSettings();
         loadAiDashboard();
         setInterval(fetchStatus, 5000);
         if (byId('ai-feature-list')) setInterval(loadAiDashboard, 15000);

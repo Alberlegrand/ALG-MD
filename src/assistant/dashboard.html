@@ -131,6 +131,28 @@
         .action-card p { color: var(--muted); font-size: 10px; min-height: 31px; margin: 0 0 13px; }
         .action-card .button { width: 100%; }
         .owner-tools-panel { margin-bottom: 19px; }
+        .command-panel, .settings-panel, .secret-status-panel { margin-bottom: 19px; }
+        .menu-category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 19px; }
+        .menu-category-card, .setting-card, .secret-status-row { padding: 12px 14px; border: 1px solid #24313a; border-radius: 10px; background: #0d141a; }
+        .menu-category-card h3, .setting-card h3 { margin: 0; font-size: 11px; }
+        .menu-category-card p, .setting-card p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+        .menu-category-command { margin-top: 7px; color: var(--green) !important; font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .command-toolbar { display: flex; justify-content: space-between; align-items: end; gap: 15px; margin: 0 0 13px; }
+        .command-toolbar .field { width: min(390px, 100%); }
+        .command-toolbar .field span { display: block; color: #aeb9c2; font-size: 10px; font-weight: 700; margin-bottom: 6px; }
+        .command-toolbar input, .setting-control input, .setting-control select { width: 100%; color: var(--text); border: 1px solid #2a3741; border-radius: 8px; background: #0a1015; padding: 9px 10px; font: inherit; font-size: 11px; }
+        .settings-list { display: grid; gap: 13px; }
+        .setting-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .setting-group h3 { grid-column: 1 / -1; margin: 3px 0 0; color: #aeb9c2; font-size: 11px; }
+        .setting-card { display: grid; gap: 9px; }
+        .setting-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .setting-card .restart-note { color: var(--amber); }
+        .setting-control { display: flex; gap: 8px; }
+        .setting-control .button { flex: 0 0 auto; }
+        .secret-status-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+        .secret-status-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; }
+        .secret-configured { color: var(--green); }
+        .secret-missing { color: var(--amber); }
         .owner-tools-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
         .owner-tool-group { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
         .owner-tool-group h3 { grid-column: 1 / -1; color: #aeb9c2; font-size: 11px; letter-spacing: .3px; margin: 4px 0 0; }
@@ -219,6 +241,8 @@
             .ai-dashboard-grid { grid-template-columns: 1fr; }
             .ai-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .owner-tool-group { grid-template-columns: 1fr; }
+            .setting-group, .secret-status-list, .menu-category-grid { grid-template-columns: 1fr; }
+            .command-toolbar { align-items: flex-start; flex-direction: column; }
             .actions-grid { grid-template-columns: 1fr; }
             .action-card p { min-height: auto; }
             .target-field { grid-template-columns: 1fr; }
@@ -240,7 +264,9 @@
                 <a class="__NAV_WHATSAPP__" href="/whatsapp"><span class="nav-icon">◉</span> WhatsApp</a>
                 <a class="__NAV_ACTIONS__" href="/actions"><span class="nav-icon">⌘</span> Actions rapides</a>
                 <a class="__NAV_AI__" href="/ai"><span class="nav-icon">✦</span> AI Assistant</a>
+                <a class="__NAV_COMMANDS__" href="/commands"><span class="nav-icon">☷</span> Menus et commandes</a>
                 <a class="__NAV_OWNER_TOOLS__" href="/owner-tools"><span class="nav-icon">⚙</span> Outils propriétaire</a>
+                <a class="__NAV_SETTINGS__" href="/settings"><span class="nav-icon">⚙</span> Configuration</a>
                 <a class="__NAV_PAIRING__" href="/whatsapp#pairing"><span class="nav-icon">⤴</span> Connexion</a>
             </nav>
             <div class="sidebar-bottom">

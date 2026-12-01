@@ -47,6 +47,20 @@ let currentQR = null;
 let currentPairingCode = null;
 let botStatus = 'disconnected';
 let connectedUser = null;
+let activeSocketId = 0;
+let reconnectTimer = null;
+let startInFlight = null;
+let pairingLock = null;
+let pairingInProgress = false;
+let socketHandshakeReady = false;
+let socketOpenedAt = 0;
+let pairingReadyResolvers = [];
+let consecutiveDisconnects = 0;
+let isShuttingDown = false;
+let cachedWaVersion = null;
+let hasResyncedAppState = false;
+let persistSessionTimer = null;
+let isPersistingSession = false;
 
 const orange = chalk.bold.hex("#FFA500");
 const lime = chalk.bold.hex("#32CD32");
@@ -269,9 +283,72 @@ async function downloadSessionData() {
     }
 }
 
+function isRegisteredSessionCreds(creds) {
+    return Boolean(creds && creds.me?.id && (creds.registered === true || Boolean(creds.account)));
+}
+
+function clearLocalSessionFiles() {
+    try {
+        if (fs.existsSync(sessionDir)) {
+            fs.rmSync(sessionDir, { recursive: true, force: true });
+        }
+        fs.mkdirSync(sessionDir, { recursive: true });
+    } catch (_) {}
+}
+
+function clearReconnectTimer() {
+    if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+    }
+}
+
+function scheduleReconnect(delayMs = 3000) {
+    if (isShuttingDown) return;
+    clearReconnectTimer();
+    reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        start();
+    }, delayMs);
+}
+
+function notifyPairingReady() {
+    const resolvers = pairingReadyResolvers.splice(0);
+    for (const { resolve, timer } of resolvers) {
+        clearTimeout(timer);
+        resolve();
+    }
+}
+
+function rejectPairingReady(error) {
+    const resolvers = pairingReadyResolvers.splice(0);
+    for (const { reject, timer } of resolvers) {
+        clearTimeout(timer);
+        reject(error);
+    }
+}
+
+function waitForPairingHandshake(timeoutMs = 15000) {
+    if (socketHandshakeReady && currentMatrix?.ws?.isOpen) {
+        return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+        const entry = { resolve, reject, timer: null };
+        entry.timer = setTimeout(() => {
+            pairingReadyResolvers = pairingReadyResolvers.filter(item => item !== entry);
+            reject(new Error("Délai dépassé en attendant la connexion aux serveurs WhatsApp. Réessayez."));
+        }, timeoutMs);
+        pairingReadyResolvers.push(entry);
+    });
+}
+
 function persistSessionToEnv() {
+    if (isPersistingSession) return;
+    isPersistingSession = true;
     try {
         if (!fs.existsSync(credsPath)) return;
+        const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
+        if (!isRegisteredSessionCreds(creds)) return;
         const bundle = sessionManager.buildSessionBundle();
         if (!bundle) return;
 
@@ -300,51 +377,77 @@ function persistSessionToEnv() {
         console.log("💾 [Persistance] Session complète (credentials + clés) sauvegardée dans .env.");
     } catch (e) {
         console.error("Erreur persistance session:", e.message);
+    } finally {
+        isPersistingSession = false;
     }
 }
 
+function schedulePersistSession(delayMs = 20000) {
+    if (persistSessionTimer) return;
+    persistSessionTimer = setTimeout(() => {
+        persistSessionTimer = null;
+        persistSessionToEnv();
+    }, delayMs);
+}
+
 async function start() {
-    try {
-        if (currentMatrix) {
-            try {
-                currentMatrix.ev.removeAllListeners();
-                currentMatrix.end();
-            } catch (_) {}
-            currentMatrix = null;
-        }
+    if (isShuttingDown) return;
+    if (startInFlight) return startInFlight;
 
-        const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
-        const isRegistered = Boolean(state.creds?.registered || state.creds?.me);
-        if (state.creds?.me && !state.creds?.registered) {
-            state.creds.registered = true;
-            await saveCreds();
-        }
-
-        let version = [2, 3000, 1043857760];
-        let isLatest = true;
+    startInFlight = (async () => {
         try {
-            const vRes = await Promise.race([
-                fetchLatestBaileysVersion(),
-                new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout version")), 3000))
-            ]);
-            version = vRes.version;
-            isLatest = vRes.isLatest;
-        } catch (_) {}
-        console.log(`🤖 ALG-MD using WA v${version.join('.')}, isLatest: ${isLatest}`);
+            clearReconnectTimer();
+            const socketId = ++activeSocketId;
+            socketHandshakeReady = false;
+            socketOpenedAt = 0;
 
-        const Matrix = makeWASocket({
-            version,
-            logger: pino({ level: 'error' }),
-            printQRInTerminal: !isRegistered && useQR,
-            browser: Browsers.ubuntu('Chrome'),
-            auth: state,
-            msgRetryCounterCache,
-            syncFullHistory: false,
-            markOnlineOnConnect: true,
-            fireInitQueries: false,
-            connectTimeoutMs: 60000,
-            defaultQueryTimeoutMs: 60000,
-            keepAliveIntervalMs: 10000,
+            if (currentMatrix) {
+                try {
+                    currentMatrix.ev.removeAllListeners();
+                    currentMatrix.end();
+                } catch (_) {}
+                currentMatrix = null;
+            }
+
+            const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
+            const isRegistered = isRegisteredSessionCreds(state.creds);
+            if (!isRegistered && state.creds?.me && !pairingInProgress) {
+                state.creds.me = undefined;
+                state.creds.pairingCode = undefined;
+                await saveCreds();
+            }
+
+            let version = cachedWaVersion || [2, 3000, 1056491763];
+            let isLatest = Boolean(cachedWaVersion);
+            if (!cachedWaVersion) {
+                try {
+                    const vRes = await Promise.race([
+                        fetchLatestBaileysVersion(),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout version")), 5000))
+                    ]);
+                    if (Array.isArray(vRes?.version) && vRes.version.length === 3) {
+                        version = vRes.version;
+                        isLatest = Boolean(vRes.isLatest);
+                        cachedWaVersion = version;
+                    }
+                } catch (_) {}
+            }
+            console.log(`🤖 ALG-MD using WA v${version.join('.')}, isLatest: ${isLatest}`);
+
+            const Matrix = makeWASocket({
+                version,
+                logger: pino({ level: 'error' }),
+                printQRInTerminal: false,
+                browser: Browsers.ubuntu('Chrome'),
+                auth: state,
+                msgRetryCounterCache,
+                syncFullHistory: false,
+                markOnlineOnConnect: true,
+                fireInitQueries: false,
+                connectTimeoutMs: 60000,
+                defaultQueryTimeoutMs: 60000,
+                keepAliveIntervalMs: 30000,
+                retryRequestDelayMs: 250,
             patchMessageBeforeSending: (message) => {
                 const requiresPatch = !!(
                     message.buttonsMessage ||
@@ -412,53 +515,89 @@ async function start() {
         Matrix.ev.on('contacts.set', update => trackContacts(update?.contacts || []));
 
         Matrix.ev.on('connection.update', async (update) => {
+            if (socketId !== activeSocketId) return;
             const { connection, lastDisconnect, qr } = update;
             if (qr) {
                 currentQR = qr;
-                botStatus = 'disconnected';
+                socketHandshakeReady = true;
+                if (!socketOpenedAt) socketOpenedAt = Date.now();
+                notifyPairingReady();
+                if (botStatus !== 'pairing') {
+                    botStatus = 'disconnected';
+                }
                 console.log(chalk.cyan("📲 Nouveau code QR généré ! Scannez-le ou utilisez le code de jumelage sur le web."));
             }
             if (connection === 'close') {
-                botStatus = 'disconnected';
+                socketHandshakeReady = false;
                 connectedUser = null;
                 const statusCode = lastDisconnect?.error?.output?.statusCode;
+                const reasonMessage = lastDisconnect?.error?.message || String(statusCode || 'inconnu');
+                rejectPairingReady(new Error(`Connexion WhatsApp fermée avant le jumelage (${reasonMessage}).`));
+
                 const isLoggedOut = statusCode === DisconnectReason.loggedOut;
-                const isConflict = statusCode === DisconnectReason.connectionReplaced || (lastDisconnect?.error?.message && lastDisconnect.error.message.includes('conflict'));
-                console.log(chalk.yellow(`⚠️ Connexion fermée (${lastDisconnect?.error?.message || statusCode}). Reconnexion : ${!isLoggedOut}`));
-                
+                const isRestartRequired = statusCode === DisconnectReason.restartRequired;
+                const isConflict = statusCode === DisconnectReason.connectionReplaced || /conflict/i.test(reasonMessage);
+                const isTimedOut = statusCode === DisconnectReason.timedOut || /QR refs attempts ended/i.test(reasonMessage);
+
                 // IMPORTANT : Ne JAMAIS supprimer la session lors d'un restart de jumelage (code 515) ou conflit.
                 // On supprime UNIQUEMENT si l'appareil a été déconnecté explicitement (code 401 / loggedOut).
                 if (isLoggedOut) {
-                    console.log(chalk.red("🔒 Appareil déconnecté (Logged out). Réinitialisation de la session locale..."));
-                    try {
-                        if (fs.existsSync(sessionDir)) {
-                            fs.rmSync(sessionDir, { recursive: true, force: true });
-                            fs.mkdirSync(sessionDir, { recursive: true });
-                        }
-                    } catch (_) {}
+                    console.error(chalk.red("🔒 Appareil déconnecté (Logged out). Réinitialisation de la session locale..."));
+                    clearLocalSessionFiles();
                     currentQR = null;
                     currentPairingCode = null;
+                    pairingInProgress = false;
+                    useQR = true;
+                    botStatus = 'disconnected';
+                    consecutiveDisconnects = 0;
+                    scheduleReconnect(3000);
+                } else if (isRestartRequired) {
+                    console.log(chalk.cyan("🔄 Redémarrage de connexion requis par WhatsApp (515)..."));
+                    botStatus = pairingInProgress ? 'pairing' : 'disconnected';
+                    useQR = false;
+                    scheduleReconnect(1500);
+                } else if (isConflict) {
+                    consecutiveDisconnects++;
+                    botStatus = 'disconnected';
+                    const conflictDelay = Math.min(60000, 20000 * consecutiveDisconnects);
+                    console.error(chalk.red(`⚠️ [Conflit WhatsApp 440] Une autre instance utilise déjà cette session. Reconnexion dans ${Math.round(conflictDelay / 1000)}s...`));
+                    scheduleReconnect(conflictDelay);
+                } else {
+                    consecutiveDisconnects++;
+                    if (pairingInProgress && isTimedOut) {
+                        currentPairingCode = null;
+                        pairingInProgress = false;
+                    }
+                    botStatus = pairingInProgress ? 'pairing' : 'disconnected';
+                    const delay = Math.min(30000, 3000 * Math.pow(2, Math.min(consecutiveDisconnects - 1, 3)));
+                    console.error(chalk.yellow(`⚠️ Connexion fermée (${reasonMessage}, code: ${statusCode ?? 'n/a'}). Reconnexion dans ${Math.round(delay / 1000)}s...`));
+                    scheduleReconnect(delay);
                 }
-
-                const delay = isConflict ? 8000 : 3000;
-                setTimeout(() => start(), delay);
             } else if (connection === 'open') {
+                consecutiveDisconnects = 0;
+                pairingInProgress = false;
+                socketHandshakeReady = true;
                 botStatus = 'connected';
                 currentQR = null;
                 currentPairingCode = null;
                 connectedUser = Matrix.user;
-                try {
-                    await Matrix.resyncAppState(['critical_unblock_low'], false);
-                    await contactSyncQueue;
-                    console.log('📇 Contacts WhatsApp synchronisés au démarrage.');
-                } catch (err) {
-                    console.error('Erreur de synchronisation des contacts WhatsApp:', err.message || err);
+                notifyPairingReady();
+
+                if (!hasResyncedAppState) {
+                    hasResyncedAppState = true;
+                    Matrix.resyncAppState(['critical_unblock_low'], false)
+                        .then(() => contactSyncQueue)
+                        .then(() => console.log('📇 Contacts WhatsApp synchronisés au démarrage.'))
+                        .catch(err => console.error('Erreur de synchronisation des contacts WhatsApp:', err.message || err));
                 }
-                try {
-                    await initStatusPublisher(Matrix);
-                } catch (err) {
-                    console.error('Erreur d’initialisation des statuts automatiques:', err.message || err);
-                }
+
+                setTimeout(() => {
+                    if (socketId !== activeSocketId) return;
+                    initStatusPublisher(Matrix).catch(err => {
+                        console.error('Erreur d’initialisation des statuts automatiques:', err.message || err);
+                    });
+                }, 1500);
+
                 console.log(
                     chalk.greenBright.bold("🌟 ALG-MD-CONNECTED 🌟") +
                     chalk.white("\nStatus: ") + chalk.green("Successful ✅") +
@@ -494,11 +633,14 @@ async function start() {
                     }
                 }
 
-                // Envoi du message de connexion interactif avec boutons vers le menu
-                try {
-                    await sendWelcomeMessage(Matrix, Matrix.user.id);
-                } catch (err) {
-                    console.error("Erreur envoi message de bienvenue:", err.message);
+                // Envoi du message de connexion interactif uniquement lors de la connexion initiale
+                if (initialConnection || isFirstPairing) {
+                    initialConnection = false;
+                    try {
+                        await sendWelcomeMessage(Matrix, Matrix.user.id);
+                    } catch (err) {
+                        console.error("Erreur envoi message de bienvenue:", err.message);
+                    }
                 }
 
                 // Initialisation du briefing quotidien proactif
@@ -507,14 +649,14 @@ async function start() {
                 } catch (err) {
                     console.error("Erreur daily briefing:", err.message);
                 }
-                // Persistance automatique de la session dans .env
-                await persistSessionToEnv();
+                // Persistance asynchrone (debounced) de la session dans .env
+                schedulePersistSession(2000);
             }
         });
 
         Matrix.ev.on('creds.update', async () => {
             await saveCreds();
-            await persistSessionToEnv();
+            schedulePersistSession(20000);
         });
 
         // Un seul listener messages.upsert pour éviter la concurrence et les ralentissements
@@ -588,10 +730,15 @@ async function start() {
             Matrix.public = false;
         }
 
-    } catch (error) {
-        console.error('⚠️ [Erreur dans start]:', error.message || error);
-        setTimeout(() => start(), 5000);
-    }
+        } catch (error) {
+            console.error('⚠️ [Erreur dans start]:', error.message || error);
+            scheduleReconnect(5000);
+        } finally {
+            startInFlight = null;
+        }
+    })();
+
+    return startInFlight;
 }
 
 
@@ -602,10 +749,12 @@ async function init() {
     if (fs.existsSync(credsPath)) {
         try {
             const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
-            if (creds && (creds.registered || creds.me)) {
+            if (isRegisteredSessionCreds(creds)) {
                 hasValidSession = true;
                 hasAuthFiles = fs.readdirSync(sessionDir, { withFileTypes: true })
                     .some(entry => entry.isFile() && /^(session|pre-key|sender-key-memory)-.*\.json$/.test(entry.name));
+            } else if (creds && !creds.registered && creds.me) {
+                clearLocalSessionFiles();
             }
         } catch (_) {}
     }
@@ -642,38 +791,88 @@ const botContext = {
         user: connectedUser
     }),
     requestPairingCode: async (phoneNumber) => {
-        const cleanNumber = phoneNumber.replace(/[^0-9]/g, '');
-        if (!cleanNumber || cleanNumber.length < 8) throw new Error("Numéro de téléphone invalide (minimum 8 chiffres avec indicatif).");
+        if (pairingLock) return pairingLock;
 
-        if (!currentMatrix) {
-            throw new Error("Client WhatsApp non initialisé. Cliquez sur « Redémarrer la connexion », puis générez le code.");
-        }
-        if (fs.existsSync(credsPath)) {
-            try {
-                const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
-                if (creds?.registered || creds?.me) {
-                    throw new Error("Une session WhatsApp est encore enregistrée. Cliquez sur « Redémarrer la connexion » pour supprimer cette session et relancer le jumelage.");
-                }
-            } catch (error) {
-                if (error.message?.startsWith("Une session")) throw error;
+        pairingLock = (async () => {
+            const cleanNumber = phoneNumber.replace(/[^0-9]/g, '');
+            if (!cleanNumber || cleanNumber.length < 8 || cleanNumber.length > 15) {
+                throw new Error("Numéro de téléphone invalide (8 à 15 chiffres avec indicatif pays, ex: 50934567827).");
             }
+
+            if (botStatus === 'connected' || connectedUser) {
+                throw new Error("WhatsApp est déjà connecté. Cliquez sur « Redémarrer » pour dissocier le compte avant de générer un nouveau code.");
+            }
+
+            if (fs.existsSync(credsPath)) {
+                try {
+                    const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
+                    if (isRegisteredSessionCreds(creds)) {
+                        throw new Error("Une session WhatsApp est encore enregistrée. Cliquez sur « Redémarrer » pour la réinitialiser avant le jumelage.");
+                    }
+                } catch (error) {
+                    if (error.message?.startsWith("Une session")) throw error;
+                }
+            }
+
+            // S'assurer que la socket est fraîche et en attente de jumelage (sans creds.me résiduel ni timer QR expirant bientôt)
+            const socketAgeMs = socketOpenedAt ? (Date.now() - socketOpenedAt) : Infinity;
+            const needsFreshSocket = !currentMatrix
+                || !currentMatrix.ws?.isOpen
+                || !socketHandshakeReady
+                || pairingInProgress
+                || socketAgeMs > 45000;
+
+            if (needsFreshSocket) {
+                clearReconnectTimer();
+                currentQR = null;
+                currentPairingCode = null;
+                pairingInProgress = false;
+                useQR = true;
+                clearLocalSessionFiles();
+                await start();
+                await waitForPairingHandshake(15000);
+            }
+
+            if (!currentMatrix || !currentMatrix.ws?.isOpen) {
+                throw new Error("La connexion aux serveurs WhatsApp n'est pas prête. Réessayez dans quelques secondes.");
+            }
+
+            pairingInProgress = true;
+            botStatus = 'pairing';
+            try {
+                let code = await currentMatrix.requestPairingCode(cleanNumber);
+                code = code?.match(/.{1,4}/g)?.join('-') || code;
+                currentPairingCode = code;
+                console.log(chalk.black.bgGreenBright(`\n════════════════════════════════════════════════`));
+                console.log(chalk.black.bgGreenBright(`  🔑 CODE DE JUMELAGE GÉNÉRÉ : ${code}  `));
+                console.log(chalk.black.bgGreenBright(`  Pour le numéro : +${cleanNumber}             `));
+                console.log(chalk.black.bgGreenBright(`════════════════════════════════════════════════\n`));
+                return code;
+            } catch (error) {
+                pairingInProgress = false;
+                botStatus = 'disconnected';
+                currentPairingCode = null;
+                throw error;
+            }
+        })();
+
+        try {
+            return await pairingLock;
+        } finally {
+            pairingLock = null;
         }
-        botStatus = 'pairing';
-        let code = await currentMatrix.requestPairingCode(cleanNumber);
-        code = code?.match(/.{1,4}/g)?.join('-') || code;
-        currentPairingCode = code;
-        console.log(chalk.black.bgGreenBright(`\n════════════════════════════════════════════════`));
-        console.log(chalk.black.bgGreenBright(`  🔑 CODE DE JUMELAGE GÉNÉRÉ : ${code}  `));
-        console.log(chalk.black.bgGreenBright(`  Pour le numéro : +${cleanNumber}             `));
-        console.log(chalk.black.bgGreenBright(`════════════════════════════════════════════════\n`));
-        return code;
     },
     restartConnection: async () => {
+        clearReconnectTimer();
         currentQR = null;
         currentPairingCode = null;
+        pairingInProgress = false;
+        socketHandshakeReady = false;
         botStatus = 'disconnected';
         connectedUser = null;
+        consecutiveDisconnects = 0;
         useQR = true;
+        activeSocketId++;
         if (currentMatrix) {
             try {
                 currentMatrix.ev.removeAllListeners();
@@ -681,12 +880,7 @@ const botContext = {
             } catch (_) {}
             currentMatrix = null;
         }
-        try {
-            if (fs.existsSync(sessionDir)) {
-                fs.rmSync(sessionDir, { recursive: true, force: true });
-            }
-            fs.mkdirSync(sessionDir, { recursive: true });
-        } catch (_) {}
+        clearLocalSessionFiles();
 
         process.env.SESSION_ID = '';
         config.SESSION_ID = '';
@@ -712,7 +906,7 @@ setupWebDashboard(app, botContext);
 async function startApplication() {
     try {
         await loadOwnerToolSettings();
-        console.log('⚙️ Réglages propriétaires chargés depuis Supabase.');
+        console.log('⚙️ Réglages propriétaires prêts.');
     } catch (error) {
         console.error('Impossible de charger les réglages propriétaires depuis Supabase:', error.message || error);
     }
@@ -721,8 +915,9 @@ async function startApplication() {
 
 startApplication();
 
+let httpServer = null;
 function startServer(portToTry) {
-    const server = app.listen(portToTry, () => {
+    httpServer = app.listen(portToTry, () => {
         console.log(`Server is running on port ${portToTry}`);
     }).on('error', (err) => {
         if (err.code === 'EADDRINUSE') {
@@ -735,3 +930,29 @@ function startServer(portToTry) {
 }
 
 startServer(PORT);
+
+function gracefulShutdown(signal) {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+    clearReconnectTimer();
+    if (persistSessionTimer) {
+        clearTimeout(persistSessionTimer);
+        persistSessionTimer = null;
+    }
+    activeSocketId++;
+    if (currentMatrix) {
+        try {
+            currentMatrix.ev.removeAllListeners();
+            currentMatrix.end();
+        } catch (_) {}
+        currentMatrix = null;
+    }
+    if (httpServer) {
+        try { httpServer.close(); } catch (_) {}
+    }
+    console.log(`🛑 Arrêt propre (${signal}) terminé.`);
+    process.exit(0);
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

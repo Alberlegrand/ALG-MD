@@ -206,8 +206,10 @@ Dans un groupe, mentionnez le bot pour lui parler. Les commandes de gestion sont
                     // Un contact externe écrit : Auto-Répondeur IA Universel
                     const senderNumber = (m.sender || m.from).split('@')[0];
                     const blacklist = (config.AI_AUTO_REPLY_BLACKLIST || "").split(',').map(s => s.trim()).filter(Boolean);
+                    const whitelist = (config.AI_AUTO_REPLY_WHITELIST || "").split(',').map(s => s.trim()).filter(Boolean);
                     const isBlacklisted = blacklist.some(b => senderNumber.includes(b));
-                    if (!isBlacklisted) {
+                    const isWhitelisted = !whitelist.length || whitelist.some(number => senderNumber.includes(number));
+                    if (!isBlacklisted && isWhitelisted) {
                         shouldTriggerAssistant = true;
                     }
                 }

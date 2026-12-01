@@ -1,0 +1,13 @@
+<section class="panel command-panel">
+    <div class="panel-head">
+        <div><h2>Menus et commandes</h2><p class="panel-sub">Catégories du menu WhatsApp et inventaire des plugins disponibles.</p></div>
+        <button id="refresh-commands" class="button" type="button">↻ Actualiser</button>
+    </div>
+    <div id="whatsapp-menu-categories" class="menu-category-grid" aria-label="Catégories du menu WhatsApp"></div>
+    <div class="command-toolbar">
+        <label class="field"><span>Rechercher un plugin</span><input id="command-search" type="search" placeholder="Nom du plugin ou commande"></label>
+        <p id="command-count" class="small-note"></p>
+    </div>
+    <div id="command-list" class="owner-tools-list" aria-live="polite"></div>
+    <p id="command-feedback" class="owner-tools-feedback" role="status" aria-live="polite">Chargement de l’inventaire des commandes…</p>
+</section>

@@ -1,4 +1,5 @@
 import config from '../../config.cjs';
+import fs from 'node:fs';
 import supabaseManager from './supabaseClient.js';
 import { getStatusPublisherState, setStatusPublishingEnabled } from './statusPublisher.js';
 
@@ -11,6 +12,8 @@ const ownerTools = [
     { id: 'always_online', group: 'Automatismes', name: 'Toujours en ligne', description: 'Garder le statut WhatsApp du bot en ligne.', configKey: 'ALWAYS_ONLINE' },
     { id: 'auto_block', group: 'Automatismes', name: 'Blocage automatique', description: 'Activer la règle de blocage automatique existante.', configKey: 'AUTO_BLOCK' },
     { id: 'auto_status_seen', group: 'Automatismes', name: 'Vues de statuts', description: 'Marquer automatiquement les statuts comme vus.', configKey: 'AUTO_STATUS_SEEN' },
+    { id: 'welcome_messages', group: 'Automatismes', name: 'Messages de bienvenue', description: 'Envoyer un message lors de l’arrivée ou du départ d’un membre.', configKey: 'WELCOME' },
+    { id: 'morning_briefing', group: 'Automatismes', name: 'Résumé quotidien', description: 'Activer le résumé quotidien; un redémarrage est nécessaire.', configKey: 'MORNING_BRIEFING' },
     { id: 'scheduled_statuses', group: 'Automatismes', name: 'Publications de statuts programmées', description: 'Activer les publications planifiées avec .statusauto.', statusPublisher: true },
     { id: 'command_join', group: 'Commandes propriétaire', name: 'Rejoindre un groupe (.join)', description: 'Autoriser la commande propriétaire .join.', pluginFile: 'join.js' },
     { id: 'command_leave', group: 'Commandes propriétaire', name: 'Quitter un groupe (.leave)', description: 'Autoriser la commande propriétaire .leave.', pluginFile: 'exit.js' },
@@ -21,6 +24,39 @@ const ownerTools = [
     { id: 'command_status_auto', group: 'Commandes propriétaire', name: 'Gestion des statuts (.statusauto)', description: 'Autoriser la gestion des publications programmées.', pluginFile: 'statusauto.js' },
     { id: 'command_add_status', group: 'Commandes propriétaire', name: 'Publier un statut (.addstatus)', description: 'Autoriser la publication immédiate d’un statut.', pluginFile: 'addstatus.js' }
 ];
+
+const restrictedPluginFiles = new Set(ownerTools.filter(tool => tool.group === 'Commandes propriétaire').map(tool => tool.pluginFile));
+const knownPluginFiles = new Set(ownerTools.filter(tool => tool.pluginFile).map(tool => tool.pluginFile));
+
+function classifyPlugin(file) {
+    const name = file.toLowerCase();
+    if (/download|tiktok|fbdown|gdrive|pinterest|media|tomp3/.test(name)) return 'Téléchargements';
+    if (/group|promote|demote|tagall|hidetag|setdesc|setgroup|invite|linkgc|welcome/.test(name)) return 'Groupes';
+    if (/gemini|gpt|ai|assistant/.test(name)) return 'Intelligence artificielle';
+    if (/search|play|lyrics|whatmusic|crick|sport|imdb/.test(name)) return 'Recherche';
+    if (/stalk|github|waifu|flirt/.test(name)) return 'Profils';
+    if (/binary|sticker|emojimix|effect|qc|take|romovebg|readqr|qrgenerater/.test(name)) return 'Convertisseur et médias';
+    if (/join|exit|block|unblock|fullpp|status|restart|mode|prefix|owner|rent/.test(name)) return 'Propriétaire';
+    return 'Outils et autres';
+}
+
+function humanizePlugin(file) {
+    return file.replace(/\.js$/i, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, character => character.toUpperCase());
+}
+
+for (const file of fs.readdirSync(new URL('../plugin/', import.meta.url)).filter(name => name.endsWith('.js'))) {
+    if (knownPluginFiles.has(file)) continue;
+    const id = `plugin_${file.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+    ownerTools.push({
+        id,
+        group: `Commandes · ${classifyPlugin(file)}`,
+        name: `${humanizePlugin(file)} (.${file.replace(/\.js$/i, '')})`,
+        description: `Activer ou désactiver le plugin ${file}.`,
+        pluginFile: file
+    });
+    knownPluginFiles.add(file);
+}
 
 const toolsById = new Map(ownerTools.map(tool => [tool.id, tool]));
 const pluginTools = new Map(ownerTools.filter(tool => tool.pluginFile).map(tool => [tool.pluginFile, tool]));
@@ -55,7 +91,12 @@ export async function loadOwnerToolSettings() {
 
     settingsLoading = (async () => {
         if (!supabaseManager.isConfigured()) {
-            throw new Error('Supabase n’est pas configuré; les réglages propriétaires ne peuvent pas être chargés.');
+            enabledValues = new Map(ownerTools.map(tool => [
+                tool.id,
+                restrictedPluginFiles.has(tool.pluginFile) ? false : getDefaultValue(tool)
+            ]));
+            settingsLoaded = true;
+            return getOwnerToolList();
         }
 
         const rows = await supabaseManager.getOwnerToolSettings(getInstanceId());
@@ -97,6 +138,7 @@ export function getOwnerToolList() {
         group: tool.group,
         name: tool.name,
         description: tool.description,
+        pluginFile: tool.pluginFile || null,
         enabled: currentValue(tool)
     }));
 }
@@ -108,13 +150,18 @@ export async function getOwnerToolSettings() {
 
 export function isOwnerPluginEnabled(file) {
     const tool = pluginTools.get(file);
-    return !tool || (settingsLoaded && currentValue(tool));
+    if (!tool) return true;
+    if (!settingsLoaded) return !restrictedPluginFiles.has(file);
+    return currentValue(tool);
 }
 
 export async function setOwnerToolEnabled(toolId, enabled) {
     const tool = toolsById.get(toolId);
     if (!tool) throw new Error('Outil propriétaire inconnu.');
     if (typeof enabled !== 'boolean') throw new Error('Le réglage enabled doit être un booléen.');
+    if (!supabaseManager.isConfigured()) {
+        throw new Error('Supabase doit être configuré pour enregistrer les changements de commandes et d’outils.');
+    }
     if (!settingsLoaded) await loadOwnerToolSettings();
 
     await supabaseManager.setOwnerToolSetting(getInstanceId(), tool.id, enabled);
