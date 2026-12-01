@@ -58,7 +58,7 @@ test('owner tools dashboard authenticates and persists tool switches', async t =
     const unauthenticatedApi = await fetch(`${baseUrl}/api/owner-tools`);
     assert.equal(unauthenticatedApi.status, 401);
 
-    const page = await fetch(`${baseUrl}/`, {
+    const page = await fetch(`${baseUrl}/owner-tools`, {
         headers: { Authorization: authorization }
     });
     assert.equal(page.status, 200);

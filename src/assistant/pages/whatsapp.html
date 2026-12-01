@@ -1,0 +1,48 @@
+<div class="content-grid">
+                <section id="whatsapp" class="panel">
+                    <div class="panel-head">
+                        <div><h2>Session WhatsApp</h2><p class="panel-sub">État du compte lié au bot</p></div>
+                        <button id="restart-button" class="button danger" type="button">↻ Redémarrer</button>
+                    </div>
+                    <div class="connection-detail">
+                        <div id="connection-avatar" class="avatar">A</div>
+                        <div><div id="connected-name" class="connection-name">En attente du compte</div><div id="connected-phone" class="connection-number">—</div></div>
+                    </div>
+                    <div class="connection-footer">
+                        <span id="connection-state" class="small-note">La session WhatsApp n’est pas encore connectée.</span>
+                        <span id="connection-badge" class="status-pill loading"><span class="status-dot"></span><span>En attente</span></span>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <div class="panel-head">
+                        <div><h2>Ressources du serveur</h2><p class="panel-sub">Mesures live du processus Node.js</p></div>
+                        <span class="metric-icon">⌁</span>
+                    </div>
+                    <div class="memory-row"><strong id="memory-detail">—</strong><span id="memory-percent">—</span></div>
+                    <div class="progress" role="progressbar" aria-label="Mémoire heap utilisée" aria-valuemin="0" aria-valuemax="100">
+                        <div id="memory-bar" class="progress-fill"></div>
+                    </div>
+                    <div class="system-list">
+                        <div class="system-row"><span>Modèle IA</span><span id="stat-model">—</span></div>
+                        <div class="system-row"><span>Version Node.js</span><span id="node-version">—</span></div>
+                        <div class="system-row"><span>Plateforme</span><span id="server-platform">—</span></div>
+                    </div>
+                </section>
+            </div>
+
+<section id="pairing" class="pairing-grid">
+                <article class="panel">
+                    <div class="panel-head"><div><h2>Lier un compte WhatsApp</h2><p class="panel-sub">Saisis le numéro avec son indicatif international.</p></div></div>
+                    <div class="field">
+                        <label for="phone-input">Numéro de téléphone</label>
+                        <div style="display:flex;gap:8px"><input id="phone-input" type="tel" autocomplete="tel" placeholder="509444727644"><button id="pair-button" class="button primary" type="button">Générer le code</button></div>
+                    </div>
+                    <div id="pair-code-display" class="pair-code" hidden><span>Code :</span><output id="code-text">--------</output><button id="copy-button" class="button" type="button">Copier</button></div>
+                    <ol class="pairing-steps"><li>WhatsApp → Paramètres → Appareils connectés.</li><li>Choisis « Connecter un appareil ».</li><li>Appuie sur « Lier avec un numéro de téléphone », puis saisis le code.</li></ol>
+                </article>
+                <article class="panel">
+                    <div class="panel-head"><div><h2>Connexion par QR code</h2><p class="panel-sub">Scanne ce code depuis WhatsApp.</p></div></div>
+                    <div class="qr-wrap"><img id="qr-image" alt="QR code de connexion WhatsApp" hidden><div id="qr-placeholder" class="qr-placeholder">En attente d’un QR code…</div></div>
+                </article>
+            </section>

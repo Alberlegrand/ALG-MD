@@ -1,0 +1,13 @@
+<section id="tools" class="panel actions-panel">
+                <div class="panel-head"><div><h2>Actions rapides</h2><p class="panel-sub">Envoyer un test ou les menus au compte connecté</p></div></div>
+                <div class="target-field">
+                    <div class="field"><label for="target-number">Destinataire (facultatif)</label><input id="target-number" type="tel" autocomplete="tel" placeholder="Numéro WhatsApp avec indicatif"></div>
+                    <div class="field"><label for="test-message">Message de test</label><input id="test-message" type="text" maxlength="500" value="Bonjour ! Message de test depuis le dashboard ALG-MD."></div>
+                </div>
+                <div class="actions-grid">
+                    <article class="action-card"><h3>Tester l’envoi</h3><p>Envoie le texte ci-dessus par WhatsApp.</p><button class="button primary action-button" data-action="send-test" type="button">Envoyer le test</button></article>
+                    <article class="action-card"><h3>Envoyer le menu</h3><p>Partage le menu principal interactif du bot.</p><button class="button action-button" data-action="send-menu" type="button">Envoyer le menu</button></article>
+                    <article class="action-card"><h3>Message d’accueil</h3><p>Envoie la carte de bienvenue avec les options du bot.</p><button class="button action-button" data-action="send-welcome" type="button">Envoyer l’accueil</button></article>
+                </div>
+                <p id="action-feedback" class="panel-sub" role="status" aria-live="polite"></p>
+            </section>

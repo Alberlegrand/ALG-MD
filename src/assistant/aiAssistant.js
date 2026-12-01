@@ -6,6 +6,7 @@ import reminderManager from './reminders.js';
 import learner from './learner.js';
 import { sendInteractiveButtons } from './interactive.js';
 import openrouter from './openrouter.js';
+import { recordAiRequest, recordAiTool } from './aiDashboard.js';
 
 const SYSTEM_INSTRUCTION = `
 Tu es ALG Assistant, l'intelligence artificielle officielle, guide suprême et ambassadeur de la plateforme ALG-MD pour WhatsApp.
@@ -108,8 +109,24 @@ Tu disposes d'outils (Function Calling) que tu dois déclencher automatiquement 
 export async function handleAssistantMessage(m, sock, logger) {
     const apiKey = config.GEMINI_KEY || process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
     const hasOpenRouter = openrouter.isConfigured();
+    const requestStartedAt = Date.now();
+    let requestRecorded = false;
+    let requestProvider = 'gemini';
+    let requestModel = config.AI_MODEL || 'gemini-3.5-flash';
+    const recordRequest = (success, error) => {
+        if (requestRecorded) return;
+        recordAiRequest({
+            provider: requestProvider,
+            model: requestModel,
+            durationMs: Date.now() - requestStartedAt,
+            success,
+            error
+        });
+        requestRecorded = true;
+    };
 
     if (!apiKey && !hasOpenRouter) {
+        recordRequest(false, 'Aucun fournisseur IA configuré.');
         if (!m.isGroup) {
             await m.reply(
                 `👋 *Bonjour ! Je suis ${config.AI_ASSISTANT_NAME || "ALG Assistant"}.*\n\n` +
@@ -279,7 +296,14 @@ export async function handleAssistantMessage(m, sock, logger) {
                 const toolResponses = [];
                 for (const call of functionCalls) {
                     const { name, args } = call.functionCall;
-                    const toolResult = await executeTool(name, args, { m, sock, logger });
+                    let toolResult;
+                    try {
+                        toolResult = await executeTool(name, args, { m, sock, logger });
+                        recordAiTool(name);
+                    } catch (error) {
+                        recordAiTool(name, false);
+                        throw error;
+                    }
                     toolResponses.push({
                         functionResponse: {
                             name,
@@ -324,6 +348,7 @@ export async function handleAssistantMessage(m, sock, logger) {
             }
 
             await m.React("✅");
+            recordRequest(true);
 
             // 7. Apprentissage continu en tâche de fond (sans bloquer la réponse)
             learner.learnFromTurn(m.from, promptText, responseText, apiKey).catch(e => {
@@ -331,6 +356,7 @@ export async function handleAssistantMessage(m, sock, logger) {
             });
         } else {
             await m.React("⚠️");
+            recordRequest(false, 'Le fournisseur IA n’a retourné aucune réponse.');
         }
 
     } catch (error) {
@@ -347,6 +373,9 @@ export async function handleAssistantMessage(m, sock, logger) {
                 if (orRes.content) {
                     await m.reply(`🤖 *${config.AI_ASSISTANT_NAME || "ALG Assistant"}* (Secours: ${orRes.model})\n\n${orRes.content}`);
                     await m.React("✅");
+                    requestProvider = 'openrouter';
+                    requestModel = orRes.model;
+                    recordRequest(true);
                     return;
                 }
             } catch (fallbackErr) {
@@ -354,6 +383,7 @@ export async function handleAssistantMessage(m, sock, logger) {
             }
         }
 
+        recordRequest(false, error.message || error);
         await m.React("❌");
         await m.reply(`⚠️ *Oups, une erreur est survenue dans l'assistant :* ${error.message || error}`);
     }

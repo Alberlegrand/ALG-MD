@@ -642,9 +642,22 @@ const botContext = {
         user: connectedUser
     }),
     requestPairingCode: async (phoneNumber) => {
-        if (!currentMatrix) throw new Error("Client WhatsApp non initialisé.");
         const cleanNumber = phoneNumber.replace(/[^0-9]/g, '');
         if (!cleanNumber || cleanNumber.length < 8) throw new Error("Numéro de téléphone invalide (minimum 8 chiffres avec indicatif).");
+
+        if (!currentMatrix) {
+            throw new Error("Client WhatsApp non initialisé. Cliquez sur « Redémarrer la connexion », puis générez le code.");
+        }
+        if (fs.existsSync(credsPath)) {
+            try {
+                const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
+                if (creds?.registered || creds?.me) {
+                    throw new Error("Une session WhatsApp est encore enregistrée. Cliquez sur « Redémarrer la connexion » pour supprimer cette session et relancer le jumelage.");
+                }
+            } catch (error) {
+                if (error.message?.startsWith("Une session")) throw error;
+            }
+        }
         botStatus = 'pairing';
         let code = await currentMatrix.requestPairingCode(cleanNumber);
         code = code?.match(/.{1,4}/g)?.join('-') || code;
@@ -660,18 +673,36 @@ const botContext = {
         currentPairingCode = null;
         botStatus = 'disconnected';
         connectedUser = null;
+        useQR = true;
         if (currentMatrix) {
-            try { currentMatrix.end(); } catch (_) {}
+            try {
+                currentMatrix.ev.removeAllListeners();
+                currentMatrix.end();
+            } catch (_) {}
+            currentMatrix = null;
         }
         try {
-            if (fs.existsSync(credsPath)) {
-                const creds = JSON.parse(fs.readFileSync(credsPath, 'utf8'));
-                if (!creds?.registered) {
-                    fs.rmSync(sessionDir, { recursive: true, force: true });
-                    fs.mkdirSync(sessionDir, { recursive: true });
+            if (fs.existsSync(sessionDir)) {
+                fs.rmSync(sessionDir, { recursive: true, force: true });
+            }
+            fs.mkdirSync(sessionDir, { recursive: true });
+        } catch (_) {}
+
+        process.env.SESSION_ID = '';
+        config.SESSION_ID = '';
+        try {
+            const envPath = path.join(__dirname, '.env');
+            if (fs.existsSync(envPath)) {
+                let envContent = fs.readFileSync(envPath, 'utf8');
+                if (/^[ \t]*SESSION_ID[ \t]*=/m.test(envContent)) {
+                    envContent = envContent.replace(/^[ \t]*SESSION_ID[ \t]*=.*$/m, 'SESSION_ID=');
+                } else {
+                    envContent = `SESSION_ID=\n${envContent}`;
                 }
+                fs.writeFileSync(envPath, envContent);
             }
         } catch (_) {}
+
         await start();
     }
 };

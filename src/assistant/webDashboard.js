@@ -6,8 +6,17 @@ import config from '../../config.cjs';
 import supabaseManager from './supabaseClient.js';
 import { sendMainMenu, sendWelcomeMessage } from './interactive.js';
 import { getOwnerToolList, getOwnerToolSettings, setOwnerToolEnabled } from './ownerTools.js';
+import { getAiDashboardState, setAiFeatureEnabled, testAiProvider } from './aiDashboard.js';
 
-const dashboardHtml = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8');
+const dashboardLayout = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8');
+const dashboardClient = readFileSync(new URL('./dashboardClient.js', import.meta.url), 'utf8');
+const dashboardPages = {
+    '/': { title: 'Vue d’ensemble', file: './pages/overview.html', nav: 'OVERVIEW' },
+    '/whatsapp': { title: 'WhatsApp', file: './pages/whatsapp.html', nav: 'WHATSAPP' },
+    '/actions': { title: 'Actions rapides', file: './pages/actions.html', nav: 'ACTIONS' },
+    '/ai': { title: 'AI Assistant', file: './pages/ai.html', nav: 'AI' },
+    '/owner-tools': { title: 'Outils propriétaire', file: './pages/owner-tools.html', nav: 'OWNER_TOOLS' }
+};
 
 function requireDashboardAuth(req, res, next) {
     res.set('Cache-Control', 'no-store');
@@ -56,6 +65,10 @@ function getDashboardTarget(req, botContext) {
 export function setupWebDashboard(app, botContext) {
     app.use('/api', requireDashboardAuth);
 
+    app.get('/dashboard.js', requireDashboardAuth, (req, res) => {
+        res.type('application/javascript').send(dashboardClient);
+    });
+
     app.get('/api/owner-tools', async (req, res) => {
         try {
             const tools = await getOwnerToolSettings();
@@ -80,6 +93,39 @@ export function setupWebDashboard(app, botContext) {
         } catch (error) {
             console.error(`Erreur api/owner-tools/${req.params.toolId}:`, error);
             res.status(500).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.get('/api/ai/status', (req, res) => {
+        res.json(getAiDashboardState());
+    });
+
+    app.put('/api/ai/features/:featureId', (req, res) => {
+        try {
+            const result = setAiFeatureEnabled(req.params.featureId, req.body?.enabled);
+            res.json({ success: true, ...result });
+        } catch (error) {
+            res.status(400).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.post('/api/ai/test', async (req, res) => {
+        const { provider, prompt } = req.body || {};
+        if (typeof prompt !== 'string' || !prompt.trim()) {
+            return res.status(400).json({ error: 'Saisissez un message de test.' });
+        }
+        if (prompt.length > 500) {
+            return res.status(400).json({ error: 'Le message de test ne peut pas dépasser 500 caractères.' });
+        }
+        if (!['gemini', 'openrouter'].includes(provider)) {
+            return res.status(400).json({ error: 'Fournisseur IA inconnu.' });
+        }
+        try {
+            const result = await testAiProvider({ prompt, provider });
+            res.json(result);
+        } catch (error) {
+            console.error('Erreur de test du fournisseur IA:', error);
+            res.status(502).json({ error: error.message || 'Échec du test du fournisseur IA.' });
         }
     });
 
@@ -156,6 +202,7 @@ export function setupWebDashboard(app, botContext) {
             supabase: supabaseManager.isConfigured(),
             aiModel: config.AI_MODEL || 'gemini-1.5-flash',
             botName: config.AI_ASSISTANT_NAME || 'ALG Assistant',
+            aiEnabled: config.AI_ASSISTANT_ENABLED !== false,
             nodeVersion: process.version,
             platform: `${os.platform()} ${os.arch()}`
         });
@@ -190,10 +237,22 @@ export function setupWebDashboard(app, botContext) {
         }
     });
 
-    app.get('/', requireDashboardAuth, (req, res) => {
+    app.get(Object.keys(dashboardPages), requireDashboardAuth, (req, res) => {
+        const page = dashboardPages[req.path.replace(/\/+$/, '') || '/'];
+        const pageContent = readFileSync(new URL(page.file, import.meta.url), 'utf8');
         const connected = botContext.getState().status === 'connected';
-        const html = dashboardHtml.replace('__INITIAL_CONNECTED__', String(connected));
+        let html = dashboardLayout
+            .replace('__INITIAL_CONNECTED__', String(connected))
+            .replace('__PAGE_TITLE__', page.title)
+            .replace('__PAGE_CONTENT__', pageContent);
+        for (const nav of ['OVERVIEW', 'WHATSAPP', 'PAIRING', 'ACTIONS', 'AI', 'OWNER_TOOLS']) {
+            html = html.replace(`__NAV_${nav}__`, page.nav === nav ? 'active' : '');
+        }
         res.type('html').send(html);
+    });
+
+    app.get('/pairing', requireDashboardAuth, (req, res) => {
+        res.redirect(302, '/whatsapp');
     });
 }
 

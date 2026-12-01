@@ -1,0 +1,32 @@
+<section id="ai-assistant" class="panel ai-assistant-panel">
+                <div class="panel-head">
+                    <div><h2>AI Assistant</h2><p class="panel-sub">Activation, fournisseurs, test et suivi des outils IA</p></div>
+                    <span id="ai-status-badge" class="status-pill loading"><span class="status-dot"></span><span>Chargement…</span></span>
+                </div>
+                <div class="ai-overview-grid" aria-label="Statistiques de l’assistant IA">
+                    <article class="ai-stat"><span>Assistant</span><strong id="ai-stat-state">—</strong></article>
+                    <article class="ai-stat"><span>Modèle principal</span><strong id="ai-stat-model">—</strong></article>
+                    <article class="ai-stat"><span>Requêtes suivies</span><strong id="ai-stat-requests">0</strong></article>
+                    <article class="ai-stat"><span>Réussite</span><strong id="ai-stat-success">—</strong></article>
+                </div>
+                <div class="ai-dashboard-grid">
+                    <div>
+                        <div class="ai-section-title"><h3>Fonctionnalités</h3></div>
+                        <div id="ai-feature-list" class="ai-feature-list" aria-live="polite"></div>
+                        <p id="ai-feature-feedback" class="ai-feedback" role="status" aria-live="polite">Les réglages sont chargés depuis le serveur.</p>
+                        <div class="ai-section-title"><h3>Test du fournisseur</h3></div>
+                        <div class="ai-test-form">
+                            <select id="ai-provider" aria-label="Fournisseur IA"></select>
+                            <textarea id="ai-test-prompt" maxlength="500">Réponds uniquement : « Test IA réussi ».</textarea>
+                            <button id="ai-test-button" class="button primary" type="button">Tester l’IA</button>
+                        </div>
+                        <div id="ai-test-result" class="ai-test-result" role="status" aria-live="polite"></div>
+                    </div>
+                    <div>
+                        <div class="ai-section-title"><h3>Outils IA</h3><span class="small-note">Nombre d’appels · session courante</span></div>
+                        <div id="ai-tool-list" class="ai-tool-list" aria-live="polite"></div>
+                        <div class="ai-section-title"><h3>Activité récente</h3></div>
+                        <div id="ai-activity-list" class="ai-activity-list" aria-live="polite"></div>
+                    </div>
+                </div>
+            </section>
