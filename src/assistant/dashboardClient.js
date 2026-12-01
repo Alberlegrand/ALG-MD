@@ -369,6 +369,163 @@ const byId = id => document.getElementById(id);
             }
         }
 
+        function renderStatusSchedules(data) {
+            const enabled = byId('status-scheduler-enabled');
+            if (!enabled) return;
+            enabled.checked = Boolean(data.enabled);
+            setText('status-scheduler-state', data.enabled ? 'Actives' : 'En pause');
+            setText('status-scheduler-count', String(data.posts.length));
+            setText('status-scheduler-contacts', String(data.contacts));
+            setText('status-scheduler-timezone', data.timezone || '—');
+
+            const list = byId('status-schedule-list');
+            const empty = byId('status-schedule-empty');
+            list.replaceChildren();
+            empty.hidden = data.posts.length > 0;
+            data.posts.forEach(post => {
+                const card = document.createElement('article');
+                card.className = 'status-schedule-card';
+                const details = document.createElement('div');
+                const title = document.createElement('h3');
+                title.textContent = post.time + ' · ' + post.type.toUpperCase() + ' · #' + post.id;
+                const content = document.createElement('p');
+                content.textContent = post.content || (post.mediaFile ? 'Média joint' : 'Sans légende');
+                details.append(title, content);
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'button danger';
+                remove.textContent = 'Supprimer';
+                remove.addEventListener('click', () => removeStatusSchedule(post, remove));
+                card.append(details, remove);
+                list.appendChild(card);
+            });
+        }
+
+        async function loadStatusSchedules() {
+            const feedback = byId('status-scheduler-feedback');
+            if (!feedback || !byId('status-schedule-list')) return;
+            feedback.textContent = 'Chargement des statuts programmés…';
+            try {
+                renderStatusSchedules(await apiRequest('/api/status-schedules'));
+                feedback.textContent = 'Les publications suivent le fuseau America/Port-au-Prince.';
+            } catch (error) {
+                feedback.textContent = 'Impossible de charger la programmation : ' + error.message;
+                console.error('Erreur de chargement des statuts programmés:', error);
+            }
+        }
+
+        async function setStatusSchedulesEnabled(toggle) {
+            const requestedValue = toggle.checked;
+            const feedback = byId('status-scheduler-feedback');
+            toggle.disabled = true;
+            feedback.textContent = requestedValue ? 'Activation des publications…' : 'Mise en pause des publications…';
+            try {
+                await apiRequest('/api/status-schedules/state', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: requestedValue })
+                });
+                await loadStatusSchedules();
+                showToast(requestedValue ? 'Publications programmées activées.' : 'Publications programmées mises en pause.');
+            } catch (error) {
+                toggle.checked = !requestedValue;
+                feedback.textContent = 'Échec de la mise à jour : ' + error.message;
+                showToast(error.message, true);
+                console.error('Erreur de mise à jour des statuts programmés:', error);
+            } finally {
+                toggle.disabled = false;
+            }
+        }
+
+        async function createStatusSchedule(event) {
+            event.preventDefault();
+            const form = byId('status-schedule-form');
+            const time = byId('status-schedule-time').value;
+            const type = byId('status-schedule-type').value;
+            const content = byId('status-schedule-content').value.trim();
+            const fileInput = byId('status-schedule-file');
+            const file = type === 'text' ? null : fileInput.files[0];
+            const feedback = byId('status-scheduler-feedback');
+            if (!time) {
+                feedback.textContent = 'Choisissez une heure de publication.';
+                return;
+            }
+            if (type === 'text' && !content) {
+                feedback.textContent = 'Le texte du statut ne peut pas être vide.';
+                return;
+            }
+            if (type !== 'text' && !file) {
+                feedback.textContent = 'Choisissez une image ou une vidéo à programmer.';
+                return;
+            }
+            if (file && file.size > 15 * 1024 * 1024) {
+                feedback.textContent = 'Le média ne peut pas dépasser 15 Mo.';
+                return;
+            }
+            const supportedMimeTypes = type === 'image'
+                ? ['image/jpeg', 'image/png', 'image/webp']
+                : type === 'video'
+                    ? ['video/mp4', 'video/3gpp']
+                    : [];
+            if (file && !supportedMimeTypes.includes(file.type.toLowerCase())) {
+                feedback.textContent = 'Format de fichier non pris en charge pour ce type de statut.';
+                return;
+            }
+
+            const payload = new FormData();
+            payload.append('time', time);
+            payload.append('type', type);
+            payload.append('content', content);
+            if (file) payload.append('file', file);
+            const button = byId('status-schedule-submit');
+            button.disabled = true;
+            feedback.textContent = 'Enregistrement du statut programmé…';
+            try {
+                const data = await apiRequest('/api/status-schedules', { method: 'POST', body: payload });
+                form.reset();
+                updateStatusScheduleType();
+                await loadStatusSchedules();
+                showToast('Statut #' + data.post.id + ' programmé à ' + data.post.time + '.');
+            } catch (error) {
+                feedback.textContent = 'Impossible de programmer ce statut : ' + error.message;
+                showToast(error.message, true);
+                console.error('Erreur de création d’un statut programmé:', error);
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function removeStatusSchedule(post, button) {
+            if (!confirm('Supprimer le statut #' + post.id + ' programmé à ' + post.time + ' ?')) return;
+            button.disabled = true;
+            try {
+                await apiRequest('/api/status-schedules/' + encodeURIComponent(post.id), { method: 'DELETE' });
+                await loadStatusSchedules();
+                showToast('Statut #' + post.id + ' supprimé.');
+            } catch (error) {
+                button.disabled = false;
+                showToast(error.message, true);
+                console.error('Erreur de suppression du statut programmé #' + post.id + ':', error);
+            }
+        }
+
+        function updateStatusScheduleType() {
+            const type = byId('status-schedule-type')?.value;
+            const fileField = byId('status-schedule-file-field');
+            const fileInput = byId('status-schedule-file');
+            const content = byId('status-schedule-content');
+            const contentLabel = byId('status-schedule-content-label');
+            if (!fileField || !fileInput || !content || !contentLabel) return;
+            const needsFile = type === 'image' || type === 'video';
+            fileField.hidden = !needsFile;
+            fileInput.required = needsFile;
+            if (!needsFile) fileInput.value = '';
+            fileInput.accept = type === 'image' ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/3gpp';
+            content.required = type === 'text';
+            content.placeholder = type === 'text' ? 'Écris le texte à publier…' : 'Légende facultative…';
+            contentLabel.textContent = type === 'text' ? 'Texte du statut' : 'Légende (facultative)';
+        }
+
         function renderAiDashboard(data) {
             const badge = byId('ai-status-badge');
             badge.className = 'status-pill ' + (data.enabled ? 'connected' : 'disconnected');
@@ -673,7 +830,11 @@ const byId = id => document.getElementById(id);
         listen('refresh-owner-tools', 'click', loadOwnerTools);
         listen('refresh-commands', 'click', loadCommands);
         listen('refresh-settings', 'click', loadSettings);
+        listen('refresh-status-schedules', 'click', loadStatusSchedules);
         listen('command-search', 'input', () => renderCommands(currentCommands));
+        listen('status-schedule-form', 'submit', createStatusSchedule);
+        listen('status-schedule-type', 'change', updateStatusScheduleType);
+        listen('status-scheduler-enabled', 'change', event => setStatusSchedulesEnabled(event.currentTarget));
         listen('ai-test-button', 'click', testAiProvider);
         listen('ai-provider', 'change', () => {
             byId('ai-test-button').disabled = !byId('ai-provider').value;
@@ -702,6 +863,7 @@ const byId = id => document.getElementById(id);
             if (activeLink) {
                 document.querySelectorAll('.nav a').forEach(link => link.classList.remove('active'));
                 activeLink.classList.add('active');
+                activeLink.scrollIntoView({ inline: 'center', block: 'nearest' });
             }
         }
 
@@ -709,6 +871,7 @@ const byId = id => document.getElementById(id);
         loadOwnerTools();
         loadCommands();
         loadSettings();
+        loadStatusSchedules();
         loadAiDashboard();
         setInterval(fetchStatus, 5000);
         if (byId('ai-feature-list')) setInterval(loadAiDashboard, 15000);

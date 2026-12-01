@@ -350,6 +350,12 @@ function refreshJobs() {
     }
 }
 
+function invalidScheduledStatus(message) {
+    const error = new Error(message);
+    error.statusCode = 400;
+    return error;
+}
+
 export async function initStatusPublisher(sock) {
     ensureState();
     activeSocket = sock;
@@ -374,52 +380,60 @@ export function setStatusPublishingEnabled(enabled) {
     refreshJobs();
 }
 
-export async function addScheduledStatus({ time, type, content, mediaMessage, mediaType }) {
+export async function addScheduledStatus({ time, type, content = '', mediaMessage, mediaType, mediaBuffer, mediaMime }) {
     const current = ensureState();
     const match = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec((time || '').trim());
     if (!match) {
-        throw new Error('Heure invalide. Utilisez le format 24 h HH:MM (ex: 08:30 ou 1:15).');
+        throw invalidScheduledStatus('Heure invalide. Utilisez le format 24 h HH:MM (ex: 08:30 ou 1:15).');
     }
     const normalizedTime = formatTime(Number(match[1]), Number(match[2]));
     if (!cron.validate(scheduleExpression(normalizedTime))) {
-        throw new Error('Heure invalide. Utilisez le format 24 h HH:MM (ex: 08:30 ou 1:15).');
+        throw invalidScheduledStatus('Heure invalide. Utilisez le format 24 h HH:MM (ex: 08:30 ou 1:15).');
     }
     if (!['text', 'image', 'video'].includes(type)) {
-        throw new Error('Type de statut invalide. Choisissez text, image ou video.');
+        throw invalidScheduledStatus('Type de statut invalide. Choisissez text, image ou video.');
     }
-    if (type === 'text' && !content.trim()) {
-        throw new Error('Le texte du statut ne peut pas être vide.');
+    const normalizedContent = typeof content === 'string' ? content.trim() : '';
+    if (type === 'text' && !normalizedContent) {
+        throw invalidScheduledStatus('Le texte du statut ne peut pas être vide.');
     }
 
     let mediaFile;
     if (type !== 'text') {
-        if (!mediaMessage || mediaType !== type) {
-            throw new Error(`Joignez ou citez un média ${type === 'image' ? 'image' : 'vidéo'} pour le programmer.`);
+        let buffer;
+        let mime;
+        if (Buffer.isBuffer(mediaBuffer)) {
+            buffer = mediaBuffer;
+            mime = (mediaMime || '').toLowerCase();
+        } else {
+            if (!mediaMessage || mediaType !== type) {
+                throw invalidScheduledStatus(`Joignez ou citez un média ${type === 'image' ? 'image' : 'vidéo'} pour le programmer.`);
+            }
+            const stream = await downloadContentFromMessage(mediaMessage, type);
+            const chunks = [];
+            for await (const chunk of stream) chunks.push(chunk);
+            buffer = Buffer.concat(chunks);
+            mime = (mediaMessage.mimetype || '').toLowerCase();
         }
+        if (!buffer.length) throw invalidScheduledStatus('Le téléchargement du média a retourné un fichier vide.');
+        if (buffer.length > 15 * 1024 * 1024) throw invalidScheduledStatus('Le média ne peut pas dépasser 15 Mo.');
 
-        const stream = await downloadContentFromMessage(mediaMessage, type);
-        const chunks = [];
-        for await (const chunk of stream) chunks.push(chunk);
-        const buffer = Buffer.concat(chunks);
-        if (!buffer.length) throw new Error('Le téléchargement du média a retourné un fichier vide.');
-
-        const mime = (mediaMessage.mimetype || '').toLowerCase();
         const extension = type === 'image'
             ? ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[mime]
             : ({ 'video/mp4': 'mp4', 'video/3gpp': '3gp' })[mime];
         if (!extension) {
-            throw new Error(`Format non pris en charge pour un statut ${type}: ${mime || 'inconnu'}.`);
+            throw invalidScheduledStatus(`Format non pris en charge pour un statut ${type}: ${mime || 'inconnu'}.`);
         }
 
         mediaFile = `status-${Date.now()}-${current.nextId}.${extension}`;
-        fs.writeFileSync(path.join(mediaDirectory, mediaFile), buffer);
+        fs.writeFileSync(path.join(mediaDirectory, mediaFile), buffer, { flag: 'wx' });
     }
 
     const post = {
         id: current.nextId++,
         time: normalizedTime,
         type,
-        content: content.trim(),
+        content: normalizedContent,
         ...(mediaFile ? { mediaFile } : {})
     };
     current.posts.push(post);

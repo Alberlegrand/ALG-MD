@@ -105,7 +105,9 @@ export async function loadOwnerToolSettings() {
             if (typeof row.tool_id !== 'string' || typeof row.enabled !== 'boolean') {
                 throw new Error('Une ligne de owner_tool_settings contient des valeurs invalides.');
             }
-            if (toolsById.has(row.tool_id)) persistedValues.set(row.tool_id, row.enabled);
+            if (toolsById.has(row.tool_id) && !toolsById.get(row.tool_id).statusPublisher) {
+                persistedValues.set(row.tool_id, row.enabled);
+            }
         }
 
         const nextValues = new Map();
@@ -159,12 +161,19 @@ export async function setOwnerToolEnabled(toolId, enabled) {
     const tool = toolsById.get(toolId);
     if (!tool) throw new Error('Outil propriétaire inconnu.');
     if (typeof enabled !== 'boolean') throw new Error('Le réglage enabled doit être un booléen.');
+    if (tool.statusPublisher) {
+        enabledValues.set(tool.id, enabled);
+        applyValue(tool, enabled);
+        return getOwnerToolList().find(item => item.id === tool.id);
+    }
     if (!supabaseManager.isConfigured()) {
         throw new Error('Supabase doit être configuré pour enregistrer les changements de commandes et d’outils.');
     }
     if (!settingsLoaded) await loadOwnerToolSettings();
 
-    await supabaseManager.setOwnerToolSetting(getInstanceId(), tool.id, enabled);
+    if (supabaseManager.isConfigured()) {
+        await supabaseManager.setOwnerToolSetting(getInstanceId(), tool.id, enabled);
+    }
     enabledValues.set(tool.id, enabled);
     applyValue(tool, enabled);
     return getOwnerToolList().find(item => item.id === tool.id);

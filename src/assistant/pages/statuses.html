@@ -1,0 +1,50 @@
+<section class="panel status-scheduler-panel">
+    <div class="panel-head">
+        <div><h2>Programmation quotidienne</h2><p class="panel-sub">Un statut est publié chaque jour à l’heure choisie, dans le fuseau local indiqué.</p></div>
+        <button id="refresh-status-schedules" class="button" type="button">↻ Actualiser</button>
+    </div>
+    <div class="status-scheduler-summary">
+        <article class="ai-stat"><span>Publication automatique</span><strong id="status-scheduler-state">—</strong></article>
+        <article class="ai-stat"><span>Statuts programmés</span><strong id="status-scheduler-count">—</strong></article>
+        <article class="ai-stat"><span>Contacts connus</span><strong id="status-scheduler-contacts">—</strong></article>
+        <article class="ai-stat"><span>Fuseau horaire</span><strong id="status-scheduler-timezone">—</strong></article>
+    </div>
+    <div class="status-scheduler-control">
+        <p class="panel-sub">Active ou mets en pause toutes les publications programmées.</p>
+        <label class="owner-tool-toggle">
+            <input id="status-scheduler-enabled" type="checkbox" role="switch" aria-label="Activer les publications programmées">
+            <span class="owner-tool-switch"></span>
+        </label>
+    </div>
+    <p id="status-scheduler-feedback" class="owner-tools-feedback" role="status" aria-live="polite">Chargement des statuts programmés…</p>
+</section>
+
+<section class="panel status-scheduler-panel">
+    <div class="panel-head"><div><h2>Ajouter un statut</h2><p class="panel-sub">Le contenu sera publié tous les jours à l’heure définie.</p></div></div>
+    <form id="status-schedule-form" class="status-schedule-form">
+        <div class="status-schedule-fields">
+            <div class="field"><label for="status-schedule-time">Heure de publication</label><input id="status-schedule-time" type="time" required></div>
+            <div class="field"><label for="status-schedule-type">Type de statut</label>
+                <select id="status-schedule-type">
+                    <option value="text">Texte</option>
+                    <option value="image">Image</option>
+                    <option value="video">Vidéo</option>
+                </select>
+            </div>
+        </div>
+        <div id="status-schedule-file-field" class="field" hidden>
+            <label for="status-schedule-file">Fichier média (max. 15 Mo)</label>
+            <input id="status-schedule-file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/3gpp">
+        </div>
+        <div class="field"><label id="status-schedule-content-label" for="status-schedule-content">Texte du statut</label>
+            <textarea id="status-schedule-content" maxlength="500" required placeholder="Écris le texte à publier…"></textarea>
+        </div>
+        <div class="status-schedule-actions"><span class="small-note">Images JPEG/PNG/WebP · vidéos MP4/3GP · 15 Mo maximum</span><button id="status-schedule-submit" class="button primary" type="submit">Programmer</button></div>
+    </form>
+</section>
+
+<section class="panel status-scheduler-panel">
+    <div class="panel-head"><div><h2>Statuts programmés</h2><p class="panel-sub">Gère les heures, contenus et suppressions de tes publications.</p></div></div>
+    <div id="status-schedule-list" class="status-schedule-list" aria-live="polite"></div>
+    <p id="status-schedule-empty" class="ai-empty" hidden>Aucun statut programmé pour le moment.</p>
+</section>

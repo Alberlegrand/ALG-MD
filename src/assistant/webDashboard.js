@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import os from 'os';
+import express from 'express';
 import { timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import config from '../../config.cjs';
@@ -8,6 +9,12 @@ import { sendMainMenu, sendWelcomeMessage } from './interactive.js';
 import { getOwnerToolList, getOwnerToolSettings, setOwnerToolEnabled } from './ownerTools.js';
 import { getAiDashboardState, setAiFeatureEnabled, testAiProvider } from './aiDashboard.js';
 import { getDashboardSettings, updateDashboardSetting } from './dashboardSettings.js';
+import {
+    addScheduledStatus,
+    getDailyStatusTimezone,
+    getStatusPublisherState,
+    removeScheduledStatus
+} from './statusPublisher.js';
 
 const dashboardLayout = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8');
 const dashboardClient = readFileSync(new URL('./dashboardClient.js', import.meta.url), 'utf8');
@@ -18,8 +25,80 @@ const dashboardPages = {
     '/ai': { title: 'AI Assistant', file: './pages/ai.html', nav: 'AI' },
     '/owner-tools': { title: 'Outils propriétaire', file: './pages/owner-tools.html', nav: 'OWNER_TOOLS' },
     '/commands': { title: 'Menus et commandes', file: './pages/commands.html', nav: 'COMMANDS' },
-    '/settings': { title: 'Configuration', file: './pages/settings.html', nav: 'SETTINGS' }
+    '/settings': { title: 'Configuration', file: './pages/settings.html', nav: 'SETTINGS' },
+    '/statuses': { title: 'Statuts programmés', file: './pages/statuses.html', nav: 'STATUSES' }
 };
+
+function statusScheduleError(message, statusCode = 400) {
+    const error = new Error(message);
+    error.statusCode = statusCode;
+    return error;
+}
+
+export function parseStatusScheduleMultipart(contentType, body) {
+    const contentTypeMatch = /^multipart\/form-data\s*;\s*boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(contentType || '');
+    const boundary = contentTypeMatch?.[1] || contentTypeMatch?.[2];
+    if (!boundary || boundary.length > 70 || !/^[A-Za-z0-9'()+_,\-./:=?]+$/.test(boundary)) {
+        throw statusScheduleError('Formulaire multipart invalide.');
+    }
+    if (!Buffer.isBuffer(body)) throw statusScheduleError('Le formulaire de programmation est vide ou invalide.');
+
+    const delimiter = Buffer.from(`--${boundary}`);
+    const separator = Buffer.from('\r\n\r\n');
+    let cursor = 0;
+    let partCount = 0;
+    const fields = Object.create(null);
+    let file = null;
+    if (!body.subarray(0, delimiter.length).equals(delimiter)) {
+        throw statusScheduleError('Le formulaire multipart est mal formé.');
+    }
+    cursor = delimiter.length;
+
+    while (true) {
+        if (body.subarray(cursor, cursor + 2).toString() === '--') break;
+        if (body.subarray(cursor, cursor + 2).toString() !== '\r\n') {
+            throw statusScheduleError('Le formulaire multipart est mal formé.');
+        }
+        cursor += 2;
+        const headersEnd = body.indexOf(separator, cursor);
+        if (headersEnd < 0 || headersEnd - cursor > 2048) {
+            throw statusScheduleError('En-têtes multipart invalides.');
+        }
+        const headers = body.subarray(cursor, headersEnd).toString('latin1');
+        const disposition = /^content-disposition:\s*form-data;\s*name="([^"]+)"(?:;\s*filename="([^"]*)")?/im.exec(headers);
+        if (!disposition) throw statusScheduleError('Champ multipart invalide.');
+        const [, name, filename] = disposition;
+        const partStart = headersEnd + separator.length;
+        const nextBoundary = body.indexOf(Buffer.from(`\r\n--${boundary}`), partStart);
+        if (nextBoundary < 0) throw statusScheduleError('Le formulaire multipart est mal terminé.');
+        const value = body.subarray(partStart, nextBoundary);
+        partCount += 1;
+        if (partCount > 5) throw statusScheduleError('Trop de champs dans le formulaire.');
+
+        if (filename !== undefined) {
+            if (name !== 'file' || file) throw statusScheduleError('Un seul fichier média est accepté.');
+            if (value.length > 15 * 1024 * 1024) throw statusScheduleError('Le média ne peut pas dépasser 15 Mo.');
+            const mimeMatch = /^content-type:\s*([^\r\n]+)/im.exec(headers);
+            file = { buffer: value, mime: (mimeMatch?.[1] || '').trim().toLowerCase() };
+        } else {
+            if (!['time', 'type', 'content'].includes(name) || Object.hasOwn(fields, name)) {
+                throw statusScheduleError('Champ du formulaire inconnu ou répété.');
+            }
+            if (value.length > 2048) throw statusScheduleError('Champ de formulaire trop volumineux.');
+            fields[name] = value.toString('utf8');
+        }
+
+        cursor = nextBoundary + 2 + delimiter.length;
+        if (body.subarray(cursor, cursor + 2).toString() === '--') break;
+    }
+
+    if (typeof fields.time !== 'string' || typeof fields.type !== 'string') {
+        throw statusScheduleError('L’heure et le type de statut sont obligatoires.');
+    }
+    if (typeof fields.content !== 'string') fields.content = '';
+    if (fields.content.length > 500) throw statusScheduleError('Le texte ou la légende ne peut pas dépasser 500 caractères.');
+    return { ...fields, file };
+}
 
 const whatsappMenuCategories = [
     { id: 'help_view_all', title: 'Menu complet', description: 'Toutes les catégories et commandes.' },
@@ -111,6 +190,73 @@ export function setupWebDashboard(app, botContext) {
             res.json({ success: true, tool });
         } catch (error) {
             console.error(`Erreur api/owner-tools/${req.params.toolId}:`, error);
+            res.status(500).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.get('/api/status-schedules', (req, res) => {
+        try {
+            res.json({ ...getStatusPublisherState(), timezone: getDailyStatusTimezone() });
+        } catch (error) {
+            console.error('Erreur api/status-schedules:', error);
+            res.status(500).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.put('/api/status-schedules/state', async (req, res) => {
+        if (typeof req.body?.enabled !== 'boolean') {
+            return res.status(400).json({ error: 'Le champ enabled doit être un booléen.' });
+        }
+        try {
+            await setOwnerToolEnabled('scheduled_statuses', req.body.enabled);
+            res.json({ success: true, ...getStatusPublisherState() });
+        } catch (error) {
+            console.error('Erreur de mise à jour des statuts programmés:', error);
+            res.status(error.statusCode || 500).json({ error: error.message || String(error) });
+        }
+    });
+
+    const parseStatusUpload = express.raw({ type: 'multipart/form-data', limit: '16mb' });
+    app.post('/api/status-schedules', (req, res, next) => {
+        parseStatusUpload(req, res, error => {
+            if (error) {
+                const status = error.statusCode === 413 ? 413 : 400;
+                return res.status(status).json({
+                    error: status === 413 ? 'Le formulaire dépasse la limite de 16 Mo.' : error.message
+                });
+            }
+            next();
+        });
+    }, async (req, res) => {
+        try {
+            const { time, type, content, file } = parseStatusScheduleMultipart(req.headers['content-type'], req.body);
+            const post = await addScheduledStatus({
+                time,
+                type,
+                content,
+                mediaBuffer: file?.buffer,
+                mediaMime: file?.mime
+            });
+            res.status(201).json({ success: true, post });
+        } catch (error) {
+            if (!error.statusCode || error.statusCode >= 500) {
+                console.error('Erreur de création d’un statut programmé:', error);
+            }
+            res.status(error.statusCode || 500).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.delete('/api/status-schedules/:id', (req, res) => {
+        const id = Number(req.params.id);
+        if (!Number.isSafeInteger(id) || id < 1) {
+            return res.status(400).json({ error: 'Identifiant de statut invalide.' });
+        }
+        try {
+            const post = removeScheduledStatus(id);
+            if (!post) return res.status(404).json({ error: 'Statut programmé introuvable.' });
+            res.json({ success: true, post });
+        } catch (error) {
+            console.error(`Erreur de suppression du statut programmé #${id}:`, error);
             res.status(500).json({ error: error.message || String(error) });
         }
     });
@@ -296,7 +442,7 @@ export function setupWebDashboard(app, botContext) {
             .replace('__INITIAL_CONNECTED__', String(connected))
             .replace('__PAGE_TITLE__', page.title)
             .replace('__PAGE_CONTENT__', pageContent);
-        for (const nav of ['OVERVIEW', 'WHATSAPP', 'PAIRING', 'ACTIONS', 'AI', 'OWNER_TOOLS', 'COMMANDS', 'SETTINGS']) {
+        for (const nav of ['OVERVIEW', 'WHATSAPP', 'PAIRING', 'ACTIONS', 'AI', 'OWNER_TOOLS', 'COMMANDS', 'SETTINGS', 'STATUSES']) {
             html = html.replace(`__NAV_${nav}__`, page.nav === nav ? 'active' : '');
         }
         res.type('html').send(html);
