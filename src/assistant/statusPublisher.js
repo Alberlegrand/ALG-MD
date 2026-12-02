@@ -18,6 +18,12 @@ let activeSocket;
 const jobs = new Map();
 const runningPosts = new Set();
 
+function statusPublisherError(message, statusCode) {
+    const error = new Error(message);
+    error.statusCode = statusCode;
+    return error;
+}
+
 export function formatAnyNumberToJid(input) {
     if (!input) return null;
     const raw = typeof input === 'string' ? input.trim() : (input.id || input.jid || '').trim();
@@ -260,16 +266,24 @@ async function publishPost(post) {
     }
 }
 
-export async function publishStatusNow({ type, content = '', mediaMessage, mediaType, recipientJid }) {
+export async function publishStatusNow({
+    type,
+    content = '',
+    mediaMessage,
+    mediaType,
+    mediaBuffer,
+    mediaMime,
+    recipientJid
+}) {
     ensureState();
     if (!activeSocket) {
-        throw new Error('Le bot WhatsApp n’est pas connecté.');
+        throw statusPublisherError('Le bot WhatsApp n’est pas connecté.', 409);
     }
     if (!['text', 'image', 'video'].includes(type)) {
-        throw new Error('Type de statut invalide. Choisissez text, image ou video.');
+        throw statusPublisherError('Type de statut invalide. Choisissez text, image ou video.', 400);
     }
     if (type === 'text' && !content.trim()) {
-        throw new Error('Le texte du statut ne peut pas être vide.');
+        throw statusPublisherError('Le texte du statut ne peut pas être vide.', 400);
     }
 
     let recipients = [];
@@ -277,7 +291,7 @@ export async function publishStatusNow({ type, content = '', mediaMessage, media
     if (recipientJid) {
         const resolved = await resolveToDirectJid(activeSocket, recipientJid);
         if (!resolved) {
-            throw new Error(`Le numéro "${recipientJid}" n’est pas un numéro WhatsApp valide.`);
+            throw statusPublisherError(`Le numéro "${recipientJid}" n’est pas un numéro WhatsApp valide.`, 400);
         }
         recipients = [resolved];
     } else {
@@ -286,30 +300,41 @@ export async function publishStatusNow({ type, content = '', mediaMessage, media
     }
 
     if (!recipients.length) {
-        throw new Error('Aucun contact valide trouvé pour recevoir le statut. Envoyez ou recevez au moins un message privé d’abord.');
+        throw statusPublisherError('Aucun contact valide trouvé pour recevoir le statut. Envoyez ou recevez au moins un message privé d’abord.', 409);
     }
 
     let message;
     if (type === 'text') {
         message = { text: content.trim() };
     } else {
-        if (!mediaMessage || mediaType !== type) {
-            throw new Error(`Joignez ou citez un média ${type === 'image' ? 'image' : 'vidéo'} pour le publier.`);
+        let mime;
+        if (Buffer.isBuffer(mediaBuffer)) {
+            mime = (mediaMime || '').toLowerCase();
+            if (!mediaBuffer.length) throw statusPublisherError('Le fichier média est vide.', 400);
+            if (mediaBuffer.length > 15 * 1024 * 1024) throw statusPublisherError('Le média ne peut pas dépasser 15 Mo.', 400);
+        } else {
+            if (!mediaMessage || mediaType !== type) {
+                throw statusPublisherError(`Joignez ou citez un média ${type === 'image' ? 'image' : 'vidéo'} pour le publier.`, 400);
+            }
+            mime = (mediaMessage.mimetype || '').toLowerCase();
         }
-
-        const mime = (mediaMessage.mimetype || '').toLowerCase();
         const supportedMimes = type === 'image'
             ? ['image/jpeg', 'image/png', 'image/webp']
             : ['video/mp4', 'video/3gpp'];
         if (!supportedMimes.includes(mime)) {
-            throw new Error(`Format non pris en charge pour un statut ${type}: ${mime || 'inconnu'}.`);
+            throw statusPublisherError(`Format non pris en charge pour un statut ${type}: ${mime || 'inconnu'}.`, 400);
         }
 
-        const stream = await downloadContentFromMessage(mediaMessage, type);
-        const chunks = [];
-        for await (const chunk of stream) chunks.push(chunk);
-        const media = Buffer.concat(chunks);
-        if (!media.length) throw new Error('Le téléchargement du média a retourné un fichier vide.');
+        let media;
+        if (Buffer.isBuffer(mediaBuffer)) {
+            media = mediaBuffer;
+        } else {
+            const stream = await downloadContentFromMessage(mediaMessage, type);
+            const chunks = [];
+            for await (const chunk of stream) chunks.push(chunk);
+            media = Buffer.concat(chunks);
+        }
+        if (!media.length) throw statusPublisherError('Le téléchargement du média a retourné un fichier vide.', 400);
 
         message = type === 'image'
             ? { image: media, caption: content.trim() || undefined, mimetype: mime }
@@ -329,7 +354,7 @@ export async function publishStatusNow({ type, content = '', mediaMessage, media
         deliveredCount = sent.deliveredCount;
     } catch (error) {
         if (error?.message === 'Timed Out' || /timed out/i.test(error?.message || '')) {
-            throw new Error(`WhatsApp n’a pas répondu pendant l’envoi aux ${recipients.length} destinataire(s).`);
+            throw statusPublisherError(`WhatsApp n’a pas répondu pendant l’envoi aux ${recipients.length} destinataire(s).`, 502);
         }
         throw error;
     }
@@ -351,9 +376,7 @@ function refreshJobs() {
 }
 
 function invalidScheduledStatus(message) {
-    const error = new Error(message);
-    error.statusCode = 400;
-    return error;
+    return statusPublisherError(message, 400);
 }
 
 export async function initStatusPublisher(sock) {

@@ -13,6 +13,7 @@ import {
     addScheduledStatus,
     getDailyStatusTimezone,
     getStatusPublisherState,
+    publishStatusNow,
     removeScheduledStatus
 } from './statusPublisher.js';
 
@@ -35,7 +36,7 @@ function statusScheduleError(message, statusCode = 400) {
     return error;
 }
 
-export function parseStatusScheduleMultipart(contentType, body) {
+export function parseStatusScheduleMultipart(contentType, body, { requireTime = true } = {}) {
     const contentTypeMatch = /^multipart\/form-data\s*;\s*boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(contentType || '');
     const boundary = contentTypeMatch?.[1] || contentTypeMatch?.[2];
     if (!boundary || boundary.length > 70 || !/^[A-Za-z0-9'()+_,\-./:=?]+$/.test(boundary)) {
@@ -92,8 +93,10 @@ export function parseStatusScheduleMultipart(contentType, body) {
         if (body.subarray(cursor, cursor + 2).toString() === '--') break;
     }
 
-    if (typeof fields.time !== 'string' || typeof fields.type !== 'string') {
-        throw statusScheduleError('L’heure et le type de statut sont obligatoires.');
+    if ((requireTime && typeof fields.time !== 'string') || typeof fields.type !== 'string') {
+        throw statusScheduleError(requireTime
+            ? 'L’heure et le type de statut sont obligatoires.'
+            : 'Le type de statut est obligatoire.');
     }
     if (typeof fields.content !== 'string') fields.content = '';
     if (fields.content.length > 500) throw statusScheduleError('Le texte ou la légende ne peut pas dépasser 500 caractères.');
@@ -217,7 +220,7 @@ export function setupWebDashboard(app, botContext) {
     });
 
     const parseStatusUpload = express.raw({ type: 'multipart/form-data', limit: '16mb' });
-    app.post('/api/status-schedules', (req, res, next) => {
+    const receiveStatusUpload = (req, res, next) => {
         parseStatusUpload(req, res, error => {
             if (error) {
                 const status = error.statusCode === 413 ? 413 : 400;
@@ -227,7 +230,9 @@ export function setupWebDashboard(app, botContext) {
             }
             next();
         });
-    }, async (req, res) => {
+    };
+
+    app.post('/api/status-schedules', receiveStatusUpload, async (req, res) => {
         try {
             const { time, type, content, file } = parseStatusScheduleMultipart(req.headers['content-type'], req.body);
             const post = await addScheduledStatus({
@@ -241,6 +246,31 @@ export function setupWebDashboard(app, botContext) {
         } catch (error) {
             if (!error.statusCode || error.statusCode >= 500) {
                 console.error('Erreur de création d’un statut programmé:', error);
+            }
+            res.status(error.statusCode || 500).json({ error: error.message || String(error) });
+        }
+    });
+
+    app.post('/api/status-publish-now', receiveStatusUpload, async (req, res) => {
+        try {
+            const { type, content, file } = parseStatusScheduleMultipart(
+                req.headers['content-type'],
+                req.body,
+                { requireTime: false }
+            );
+            if (!botContext.getMatrix()) {
+                return res.status(409).json({ error: 'Connecte WhatsApp avant de publier un statut.' });
+            }
+            const result = await publishStatusNow({
+                type,
+                content,
+                mediaBuffer: file?.buffer,
+                mediaMime: file?.mime
+            });
+            res.json({ success: true, count: result.count });
+        } catch (error) {
+            if (!error.statusCode || error.statusCode >= 500) {
+                console.error('Erreur de publication immédiate d’un statut:', error);
             }
             res.status(error.statusCode || 500).json({ error: error.message || String(error) });
         }

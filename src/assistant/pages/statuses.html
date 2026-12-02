@@ -20,10 +20,16 @@
 </section>
 
 <section class="panel status-scheduler-panel">
-    <div class="panel-head"><div><h2>Ajouter un statut</h2><p class="panel-sub">Le contenu sera publié tous les jours à l’heure définie.</p></div></div>
+    <div class="panel-head"><div><h2>Ajouter un statut</h2><p id="status-schedule-mode-description" class="panel-sub">Le contenu sera publié tous les jours à l’heure définie.</p></div></div>
     <form id="status-schedule-form" class="status-schedule-form">
         <div class="status-schedule-fields">
-            <div class="field"><label for="status-schedule-time">Heure de publication</label><input id="status-schedule-time" type="time" required></div>
+            <div class="field"><label for="status-schedule-mode">Mode de publication</label>
+                <select id="status-schedule-mode">
+                    <option value="daily">Programmer chaque jour</option>
+                    <option value="now">Publier à l’instant</option>
+                </select>
+            </div>
+            <div id="status-schedule-time-field" class="field"><label for="status-schedule-time">Heure de publication</label><input id="status-schedule-time" type="time" required></div>
             <div class="field"><label for="status-schedule-type">Type de statut</label>
                 <select id="status-schedule-type">
                     <option value="text">Texte</option>
