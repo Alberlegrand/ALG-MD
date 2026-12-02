@@ -779,22 +779,24 @@ const byId = id => document.getElementById(id);
         }
 
         async function restartConnection() {
-            if (!confirm('Redémarrer la connexion WhatsApp ?')) return;
+            if (!confirm('Supprimer les identifiants et sauvegardes locales/Supabase liées à la session WhatsApp actuelle ? Le bot sera prêt à jumeler un autre compte. L’historique WhatsApp et les copies externes ne seront pas supprimés.')) return;
             const button = byId('restart-button');
             button.dataset.busy = 'true';
             button.disabled = true;
+            button.textContent = 'Suppression…';
             try {
-                await apiRequest('/api/restart', { method: 'POST' });
+                const data = await apiRequest('/api/session', { method: 'DELETE' });
                 currentPairingCode = null;
                 const pairCodeDisplay = byId('pair-code-display');
                 if (pairCodeDisplay) pairCodeDisplay.hidden = true;
-                showToast('Redémarrage de la connexion demandé.');
+                showToast(data.message || 'Session supprimée. Vous pouvez jumeler un autre compte.', Boolean(data.warnings?.length));
                 setTimeout(fetchStatus, 1800);
             } catch (error) {
                 showToast(error.message, true);
             } finally {
                 delete button.dataset.busy;
                 button.disabled = false;
+                button.textContent = 'Supprimer la session';
             }
         }
 

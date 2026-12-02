@@ -464,6 +464,25 @@ export function setupWebDashboard(app, botContext) {
         }
     });
 
+    app.delete('/api/session', async (req, res) => {
+        try {
+            const result = await botContext.destroySession();
+            if (result.remoteErrors.length) {
+                console.error('Suppression partielle des sauvegardes distantes de session:', result.remoteErrors);
+            }
+            res.json({
+                success: true,
+                message: result.remoteErrors.length
+                    ? 'Session locale supprimée, mais certaines sauvegardes distantes n’ont pas pu être vérifiées ou supprimées.'
+                    : 'Session supprimée. Vous pouvez jumeler un autre compte.',
+                warnings: result.remoteErrors
+            });
+        } catch (error) {
+            console.error('Erreur de suppression de session WhatsApp:', error);
+            res.status(500).json({ error: error.message || String(error) });
+        }
+    });
+
     app.get(Object.keys(dashboardPages), requireDashboardAuth, (req, res) => {
         const page = dashboardPages[req.path.replace(/\/+$/, '') || '/'];
         const pageContent = readFileSync(new URL(page.file, import.meta.url), 'utf8');

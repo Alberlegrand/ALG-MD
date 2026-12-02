@@ -84,6 +84,7 @@ const __dirname = path.dirname(__filename);
 
 const sessionDir = path.join(__dirname, 'session');
 const credsPath = path.join(sessionDir, 'creds.json');
+const sessionResetPath = path.join(__dirname, 'data', '.session-reset.json');
 const processedMessagesPath = path.join(__dirname, 'data', 'processed-message-ids.jsonl');
 const MAX_PROCESSED_MESSAGE_IDS = 20000;
 const COMPACT_PROCESSED_MESSAGE_IDS_AT = MAX_PROCESSED_MESSAGE_IDS + 5000;
@@ -239,6 +240,21 @@ async function restoreSessionPayload(value) {
 }
 
 async function downloadSessionData() {
+    if (fs.existsSync(sessionResetPath)) {
+        try {
+            const resetState = JSON.parse(fs.readFileSync(sessionResetPath, 'utf8'));
+            if (typeof resetState.sessionId !== 'string') {
+                throw new Error('Marqueur de session invalide.');
+            }
+            if (!resetState.sessionId.trim()) return false;
+            config.SESSION_ID = resetState.sessionId;
+            process.env.SESSION_ID = resetState.sessionId;
+        } catch (error) {
+            console.error('Erreur de lecture du marqueur de session:', error.message || error);
+            return false;
+        }
+    }
+
     if (!config.SESSION_ID || config.SESSION_ID === "Your Session Id" || config.SESSION_ID.trim() === "") {
         return false;
     }
@@ -288,12 +304,10 @@ function isRegisteredSessionCreds(creds) {
 }
 
 function clearLocalSessionFiles() {
-    try {
-        if (fs.existsSync(sessionDir)) {
-            fs.rmSync(sessionDir, { recursive: true, force: true });
-        }
-        fs.mkdirSync(sessionDir, { recursive: true });
-    } catch (_) {}
+    if (fs.existsSync(sessionDir)) {
+        fs.rmSync(sessionDir, { recursive: true, force: true });
+    }
+    fs.mkdirSync(sessionDir, { recursive: true });
 }
 
 function clearReconnectTimer() {
@@ -543,7 +557,13 @@ async function start() {
                 // On supprime UNIQUEMENT si l'appareil a été déconnecté explicitement (code 401 / loggedOut).
                 if (isLoggedOut) {
                     console.error(chalk.red("🔒 Appareil déconnecté (Logged out). Réinitialisation de la session locale..."));
-                    clearLocalSessionFiles();
+                    try {
+                        clearLocalSessionFiles();
+                    } catch (error) {
+                        botStatus = 'error';
+                        console.error('Impossible de supprimer les identifiants de session déconnectée :', error.message || error);
+                        return;
+                    }
                     currentQR = null;
                     currentPairingCode = null;
                     pairingInProgress = false;
@@ -613,6 +633,10 @@ async function start() {
                         console.log(chalk.cyan("🔑 Premier jumelage détecté ! Génération et envoi de la Session ID courte..."));
                         const { shortSessionId } = await sessionManager.createShortSession(Matrix.user?.id);
                         sessionManager.updateEnvSessionId(shortSessionId);
+                        config.SESSION_ID = shortSessionId;
+                        process.env.SESSION_ID = shortSessionId;
+                        fs.mkdirSync(path.dirname(sessionResetPath), { recursive: true });
+                        fs.writeFileSync(sessionResetPath, JSON.stringify({ sessionId: shortSessionId }), 'utf8');
 
                         // Envoi de la session ID courte au numéro jumelé
                         await sessionManager.sendSessionIdToUser(Matrix, Matrix.user.id, shortSessionId);
@@ -756,7 +780,9 @@ async function init() {
             } else if (creds && !creds.registered && creds.me) {
                 clearLocalSessionFiles();
             }
-        } catch (_) {}
+        } catch (error) {
+            console.error('Erreur de lecture ou suppression d’une session locale invalide:', error.message || error);
+        }
     }
 
     if (hasValidSession && hasAuthFiles) {
@@ -862,7 +888,20 @@ const botContext = {
             pairingLock = null;
         }
     },
-    restartConnection: async () => {
+    destroySession: async () => {
+        const sessionId = config.SESSION_ID || process.env.SESSION_ID || '';
+        let phone = connectedUser?.id || '';
+        if (!phone && fs.existsSync(credsPath)) {
+            try {
+                phone = JSON.parse(fs.readFileSync(credsPath, 'utf8')).me?.id || '';
+            } catch (error) {
+                throw new Error(`Impossible de lire la session WhatsApp avant sa suppression : ${error.message || error}`);
+            }
+        }
+
+        clearReconnectTimer();
+        activeSocketId++;
+        if (startInFlight) await startInFlight;
         clearReconnectTimer();
         currentQR = null;
         currentPairingCode = null;
@@ -872,7 +911,6 @@ const botContext = {
         connectedUser = null;
         consecutiveDisconnects = 0;
         useQR = true;
-        activeSocketId++;
         if (currentMatrix) {
             try {
                 currentMatrix.ev.removeAllListeners();
@@ -881,24 +919,27 @@ const botContext = {
             currentMatrix = null;
         }
         clearLocalSessionFiles();
+        const storedSessions = await sessionManager.deleteStoredSessionsForPhone(phone, sessionId);
 
         process.env.SESSION_ID = '';
         config.SESSION_ID = '';
-        try {
-            const envPath = path.join(__dirname, '.env');
-            if (fs.existsSync(envPath)) {
-                let envContent = fs.readFileSync(envPath, 'utf8');
-                if (/^[ \t]*SESSION_ID[ \t]*=/m.test(envContent)) {
-                    envContent = envContent.replace(/^[ \t]*SESSION_ID[ \t]*=.*$/m, 'SESSION_ID=');
-                } else {
-                    envContent = `SESSION_ID=\n${envContent}`;
-                }
-                fs.writeFileSync(envPath, envContent);
+        const envPath = path.join(__dirname, '.env');
+        if (fs.existsSync(envPath)) {
+            let envContent = fs.readFileSync(envPath, 'utf8');
+            if (/^[ \t]*SESSION_ID[ \t]*=/m.test(envContent)) {
+                envContent = envContent.replace(/^[ \t]*SESSION_ID[ \t]*=.*$/m, 'SESSION_ID=');
+            } else {
+                envContent = `SESSION_ID=\n${envContent}`;
             }
-        } catch (_) {}
+            fs.writeFileSync(envPath, envContent);
+        }
+        fs.mkdirSync(path.dirname(sessionResetPath), { recursive: true });
+        fs.writeFileSync(sessionResetPath, JSON.stringify({ sessionId: '' }), 'utf8');
 
         await start();
-    }
+        return storedSessions;
+    },
+    restartConnection: async () => botContext.destroySession()
 };
 
 setupWebDashboard(app, botContext);

@@ -221,6 +221,59 @@ class SessionManager {
         return trimmed;
     }
 
+    async deleteStoredSessionsForPhone(phone, sessionId = '') {
+        const phoneNumber = String(phone || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+        const matchingEntries = [...this.cache.entries()].filter(([, value]) => {
+            const storedPhone = String(value?.phone || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+            return phoneNumber && storedPhone === phoneNumber;
+        });
+        const sessionCode = String(sessionId || '').trim().match(/^ALG-MD~([a-zA-Z0-9_-]+)$/)?.[1];
+        const keys = new Set(matchingEntries.map(([key]) => key));
+        if (sessionCode) keys.add(sessionCode);
+
+        const remoteErrors = [];
+        if (supabaseManager.isConfigured()) {
+            for (const key of keys) {
+                if (!/^[a-zA-Z0-9_-]+$/.test(key)) continue;
+                let missingTables = 0;
+                for (const endpoint of [
+                    `bot_sessions?id=eq.${encodeURIComponent(key)}`,
+                    `user_notes?jid=eq.${encodeURIComponent(`SESSION:${key}`)}`
+                ]) {
+                    try {
+                        await supabaseManager.restRequest(endpoint, 'DELETE');
+                    } catch (error) {
+                        if (error.status === 404) {
+                            missingTables += 1;
+                        } else {
+                            remoteErrors.push(error.message || String(error));
+                        }
+                    }
+                }
+                if (missingTables === 2) {
+                    remoteErrors.push(`Impossible de vérifier la sauvegarde distante ${key} : les tables de session Supabase sont introuvables.`);
+                }
+            }
+        }
+
+        const keysToRemove = new Set(matchingEntries.map(([key]) => key));
+        if (sessionCode) keysToRemove.add(sessionCode);
+        const remainingEntries = [...this.cache.entries()].filter(([key]) => !keysToRemove.has(key));
+
+        try {
+            fs.writeFileSync(localSessionsFile, JSON.stringify(Object.fromEntries(remainingEntries), null, 2), 'utf8');
+        } catch (error) {
+            throw new Error(`Impossible de supprimer les sauvegardes locales de session : ${error.message || error}`);
+        }
+
+        this.cache.clear();
+        for (const [key, value] of remainingEntries) {
+            this.cache.set(key, value);
+        }
+
+        return { removed: matchingEntries.length > 0 || Boolean(sessionCode), remoteErrors };
+    }
+
     /**
      * Met à jour la variable SESSION_ID dans le fichier .env
      */

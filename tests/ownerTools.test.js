@@ -24,6 +24,7 @@ test('owner tools dashboard authenticates and persists tool switches', async t =
         writes.push(values);
         return true;
     };
+    let destroyedSessions = 0;
 
     t.after(() => {
         config.DASHBOARD_PASSWORD = originalPassword;
@@ -37,7 +38,11 @@ test('owner tools dashboard authenticates and persists tool switches', async t =
     app.use(express.json());
     setupWebDashboard(app, {
         getMatrix: () => null,
-        getState: () => ({ status: 'disconnected' })
+        getState: () => ({ status: 'disconnected' }),
+        destroySession: async () => {
+            destroyedSessions += 1;
+            return { remoteErrors: ['Sauvegarde distante inaccessible'] };
+        }
     });
 
     const server = app.listen(0, '127.0.0.1');
@@ -57,12 +62,28 @@ test('owner tools dashboard authenticates and persists tool switches', async t =
     assert.equal(unauthenticatedPage.status, 401);
     const unauthenticatedApi = await fetch(`${baseUrl}/api/owner-tools`);
     assert.equal(unauthenticatedApi.status, 401);
+    const unauthenticatedSessionDelete = await fetch(`${baseUrl}/api/session`, { method: 'DELETE' });
+    assert.equal(unauthenticatedSessionDelete.status, 401);
 
     const page = await fetch(`${baseUrl}/owner-tools`, {
         headers: { Authorization: authorization }
     });
     assert.equal(page.status, 200);
     assert.match(await page.text(), /id="owner-tools"/);
+
+    const whatsappPage = await fetch(`${baseUrl}/whatsapp`, { headers: { Authorization: authorization } });
+    assert.equal(whatsappPage.status, 200);
+    assert.match(await whatsappPage.text(), /Supprimer la session/);
+    const sessionDelete = await fetch(`${baseUrl}/api/session`, {
+        method: 'DELETE',
+        headers: { Authorization: authorization }
+    });
+    assert.equal(sessionDelete.status, 200);
+    const deletionResult = await sessionDelete.json();
+    assert.equal(deletionResult.success, true);
+    assert.match(deletionResult.message, /sauvegardes distantes/);
+    assert.deepEqual(deletionResult.warnings, ['Sauvegarde distante inaccessible']);
+    assert.equal(destroyedSessions, 1);
 
     const commandsPage = await fetch(`${baseUrl}/commands`, { headers: { Authorization: authorization } });
     assert.equal(commandsPage.status, 200);
